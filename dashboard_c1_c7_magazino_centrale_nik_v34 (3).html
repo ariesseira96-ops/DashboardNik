@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard C1 / C7 / MAGAZINO CENTRALE - NIK (v33)</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b0f17;--card:#121826;--alt:#182032;--hover:#1f2940;--input:#0e1420;
+  --text:#f1f5f9;--muted:#94a3b8;--border:#26324a;--border2:#334366;
+  --accent:#38bdf8;--accent-soft:rgba(56,189,248,.14);
+  --ok:#10b981;--ok-soft:rgba(16,185,129,.15);
+  --bad:#ef4444;--bad-soft:rgba(239,68,68,.16);
+  --warn:#f59e0b;--warn-soft:rgba(245,158,11,.16);
+  --info:#818cf8;--info-soft:rgba(129,140,248,.16);
+}
+[data-theme=light]{
+  color-scheme:light;
+  --bg:#f1f5f9;--card:#ffffff;--alt:#f8fafc;--hover:#eef2ff;--input:#f8fafc;
+  --text:#0f172a;--muted:#475569;--border:#cbd5e1;--border2:#94a3b8;
+  --accent:#0284c7;--accent-soft:rgba(2,132,199,.1);
+  --ok:#059669;--ok-soft:rgba(5,150,105,.12);
+  --bad:#dc2626;--bad-soft:rgba(220,38,38,.12);
+  --warn:#d97706;--warn-soft:rgba(217,119,6,.13);
+  --info:#4f46e5;--info-soft:rgba(79,70,229,.12);
+}
+select,option{background:var(--input);color:var(--text);flex-shrink:0}
+*{box-sizing:border-box}
+body{margin:0;font:13.5px/1.45 'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.muted{color:var(--muted)}
+.hid{display:none!important}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.center{text-align:center}
+
+header{background:var(--card);border-bottom:1px solid var(--border);padding:10px 18px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:60}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{margin:0;font-size:1rem;font-weight:700}
+.badge{background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:800;padding:4px 10px;border-radius:6px;font-size:.78rem;letter-spacing:.08em}
+.toolbar,.filters{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+button,.btn{background:var(--alt);color:var(--text);border:1px solid var(--border2);padding:6px 11px;border-radius:7px;font:600 .8rem inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover,.btn.drag{border-color:var(--accent);color:var(--accent)}
+.primary{background:var(--accent);color:#06121e;border-color:var(--accent)}
+[data-theme=light] .primary{color:#fff}
+.primary:hover{color:#06121e;filter:brightness(1.08)}
+.ok-b{background:var(--ok);color:#fff;border-color:var(--ok)}
+.ok-b:hover{color:#fff;filter:brightness(1.08)}
+input[type=file]{display:none}
+input[type=text],input[type=number],select{background:var(--input);color:var(--text);border:1px solid var(--border2);padding:6px 9px;border-radius:6px;font-size:.82rem;outline:none}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+input[type=number]{width:88px}
+
+.tabs{background:var(--card);border-bottom:1px solid var(--border);padding:0 18px;display:flex;gap:4px;overflow-x:auto}
+.tab-btn{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:11px 16px;color:var(--muted);white-space:nowrap;font-weight:700}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+main{max-width:1820px;margin:0 auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:14px}
+.tab-panel{display:none;flex-direction:column;gap:14px}
+.tab-panel.active{display:flex}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px 15px}
+.card h2{margin:0 0 10px;font-size:.96rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center}
+summary{cursor:pointer;font-weight:700}
+.status{font-size:.78rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:14px}
+#msg{padding:9px 12px;border-radius:8px;font-size:.84rem;border:1px solid}
+#msg.info{border-color:var(--ok);background:var(--ok-soft)}
+#msg.err{border-color:var(--bad);background:var(--bad-soft)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:11px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:11px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;border-left:3px solid var(--kc,var(--accent))}
+.kpi .l{font-size:.72rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:1.4rem;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:.76rem;color:var(--muted);margin-top:3px}
+.bad{color:var(--bad)}.good{color:var(--ok)}.warnc{color:var(--warn)}.infoc{color:var(--info)}
+
+.tw{max-height:66vh;overflow:auto;border:1px solid var(--border);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:.77rem}
+th,td{padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{background:var(--alt);position:sticky;top:0;z-index:5;white-space:normal;line-height:1.15;cursor:pointer;user-select:none;font-size:.69rem;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);max-width:110px}
+.col-desc{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-coord{max-width:155px}
+.col-pick{max-width:150px;font-size:.72rem}
+th:hover{color:var(--text)}
+tr:hover td{background:var(--hover)}
+
+.pill{padding:2px 8px;border-radius:999px;font-size:.71rem;font-weight:700;display:inline-block;border:1px solid;white-space:nowrap}
+.miss-c3,.alta,.req-nd{background:var(--bad-soft);color:#fca5a5;border-color:rgba(239,68,68,.45)}
+.present-c3{background:var(--ok-soft);color:#6ee7b7;border-color:rgba(16,185,129,.45)}
+.only-c3,.media{background:var(--warn-soft);color:#fcd34d;border-color:rgba(245,158,11,.45)}
+.bassa{background:rgba(148,163,184,.18);border-color:var(--border)}
+.bianco{background:rgba(59,130,246,.2);color:#60a5fa;border-color:rgba(59,130,246,.4)}
+.bruno{background:rgba(249,115,22,.2);color:#fb923c;border-color:rgba(249,115,22,.4)}
+.delta-up{color:#10b981;font-weight:800;font-size:.72rem;margin-left:4px}
+.delta-down{color:#ef4444;font-weight:800;font-size:.72rem;margin-left:4px}
+.badge-new{background:var(--info-soft);color:var(--info);border:1px solid rgba(129,140,248,.45);border-radius:4px;padding:1px 5px;font-size:.66rem;font-weight:800;margin-left:4px;vertical-align:middle}
+.badge-out{background:rgba(148,163,184,.2);color:var(--muted);border:1px solid var(--border2);border-radius:4px;padding:1px 5px;font-size:.65rem;font-weight:800;margin-left:4px;vertical-align:middle}
+.badge-ing{background:var(--warn-soft);color:#fcd34d;border:1px solid rgba(245,158,11,.5);border-radius:4px;padding:1px 5px;font-size:.65rem;font-weight:800;margin-left:4px;vertical-align:middle}
+[data-theme=light] .badge-ing{color:#b45309}
+[data-theme=light] .miss-c3,[data-theme=light] .alta,[data-theme=light] .abs,[data-theme=light] .req-nd{color:#b91c1c}
+[data-theme=light] .only-c3,[data-theme=light] .media,[data-theme=light] .low{color:#b45309}
+[data-theme=light] .present-c3{color:#047857}
+[data-theme=light] .bianco{color:#1d4ed8}
+[data-theme=light] .bruno{color:#c2410c}
+
+.tag{display:inline-block;background:var(--bg);border:1px solid var(--border);padding:1px 6px;border-radius:4px;margin:1px;font-size:.72rem}
+.tag.c1{border-color:var(--ok)}.tag.c7{border-color:var(--accent)}.tag.c3{border-color:#a78bfa}
+.abs{background:var(--bad-soft)!important;color:#fca5a5;font-weight:800}
+.low{background:var(--warn-soft)!important;color:#fcd34d;font-weight:800}
+.under100{background:var(--bad-soft)!important;color:#fca5a5!important;font-weight:800}
+[data-theme=light] .under100{color:#b91c1c!important}
+.more{padding:0 6px;font-size:.7rem}
+
+.bar{display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;font-size:.78rem;margin:4px 0}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--accent)}
+.bar b{text-align:right}
+.prog{height:8px;border-radius:4px;background:var(--alt);margin-top:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+.shelf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:5px 0}
+.shelf .lbl{width:84px;font-size:.76rem;color:var(--muted)}
+.vano{width:42px;height:30px;padding:0;font:.72rem ui-monospace,monospace;background:color-mix(in srgb,var(--ok) calc(var(--i)*100%),var(--alt));position:relative}
+.vano.hit{outline:3px solid var(--warn);color:#000;font-weight:800}
+.vano.has-ord::after{content:"";position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:var(--bad)}
+
+.thr-box{display:inline-flex;align-items:center;gap:6px;background:var(--alt);border:1px solid var(--accent);border-radius:8px;padding:4px 10px}
+.thr-box.bruno-thr{border-color:#f97316}
+.thr-box.bruno-thr label{color:#fb923c}
+.thr-box.ffc-thr{border-color:#a78bfa}
+.thr-box.ffc-thr label{color:#c4b5fd}
+.thr-box label{font-size:.74rem;font-weight:700;color:var(--accent);text-transform:uppercase}
+.thr-box button{padding:2px 8px;font-size:.85rem;font-weight:800}
+.thr-box input{width:68px;text-align:center;font-weight:800;font-family:ui-monospace,monospace}
+
+@media(max-width:700px){main{padding:8px}header{padding:8px}}
+@media print{header,.tabs,.filters{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">NIK</span>
+    <h1>Giacenze C1 / C7 / MAGAZINO CENTRALE <small style="font-size:.6em;opacity:.6">v33</small></h1>
+  </div>
+  <div class="toolbar">
+    <label class="btn primary">Carica C1 + C7<input type="file" id="fileC17" accept=".xlsx,.xls,.csv,.json"></label>
+    <label class="btn primary" title="Carica il file Analisi+Giacenze (filtra automaticamente Area: M1, M6C, C3)">Carica MAGAZINO CENTRALE<input type="file" id="fileC3" accept=".xlsx,.xls,.csv,.json"></label>
+    <label class="btn primary">Carica Ordini CSV<input type="file" id="fileOrd" accept=".csv,.txt,.xlsx,.xls"></label>
+    <button id="theme">Tema</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-c3">Confronto mancanti CENTRALE</button>
+  <button class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="tab-coord">Giacenze e coordinate C1 / C7</button>
+  <button class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="tab-pl">Planimetrie C7 e C1</button>
+</nav>
+
+<main>
+  <div class="status" id="status"></div>
+  <div id="msg" hidden role="alert" aria-live="polite"></div>
+
+  <details class="card">
+    <summary>Impostazioni globali: soglie UdC, capacità vani, flusso BIANCO, backup</summary>
+    <div class="filters" style="margin:10px 0 0">
+      <label>Soglia L (UdC) <input type="number" id="cfg_c3Thr" min="0"></label>
+      <label>Soglia F-FC (UdC) <input type="number" id="cfg_ffcThr" min="0"></label>
+      <label>Soglia BRUNO (UdC) <input type="number" id="cfg_brunoThr" min="0"></label>
+      <label>Vani C7 <input type="number" id="cfg_capC7" min="0"></label>
+      <label>Vani C1 <input type="number" id="cfg_capC1" min="0"></label>
+      <label>Tipi UdC BIANCO <input type="text" id="cfg_bianco" style="width:150px"></label>
+      <button id="expState" title="Salva lo stato attuale (inclusi i dati caricati) in un file JSON">Backup JSON</button>
+      <button id="clearPrev" title="Rimuove lo snapshot precedente usato per i delta Δ">Azzera delta</button>
+      <button id="reset">Ripristina dati demo</button>
+    </div>
+  </details>
+
+  <!-- ==================== TAB 1: CONFRONTO MANCANTI CENTRALE ==================== -->
+  <section id="tab-c3" class="tab-panel active" role="tabpanel">
+    <div class="kpis" id="kpis"></div>
+    <div class="charts" id="charts"></div>
+    <div class="card">
+      <h2><span>Mancanti e sotto soglia al MAGAZINO CENTRALE (M1 / M6C / C3) rispetto a C1 e C7</span><span id="cnt1" class="muted"></span></h2>
+      <div class="filters">
+        <div class="thr-box" title="Soglia minima in MAGAZINO CENTRALE per tipi UdC L / altri BIANCO (UdC - Ordini Area - Prenotate)">
+          <label for="c3Thr">Soglia L (UdC)</label>
+          <button type="button" id="c3ThrMinus" title="Diminuisci soglia L">−</button>
+          <input type="number" id="c3Thr" min="0" step="1" value="100">
+          <button type="button" id="c3ThrPlus" title="Aumenta soglia L">+</button>
+        </div>
+        <div class="thr-box ffc-thr" title="Soglia minima in MAGAZINO CENTRALE per tipi UdC F e FC (UdC - Ordini Area - Prenotate)">
+          <label for="ffcThr">Soglia F-FC (UdC)</label>
+          <button type="button" id="ffcThrMinus" title="Diminuisci soglia F-FC">−</button>
+          <input type="number" id="ffcThr" min="0" step="1" value="60">
+          <button type="button" id="ffcThrPlus" title="Aumenta soglia F-FC">+</button>
+        </div>
+        <div class="thr-box bruno-thr" title="Soglia minima in MAGAZINO CENTRALE per flusso BRUNO (UdC - Prenotate)">
+          <label for="brunoThr">Soglia BRUNO (UdC)</label>
+          <button type="button" id="brunoThrMinus" title="Diminuisci soglia BRUNO">−</button>
+          <input type="number" id="brunoThr" min="0" step="1" value="10">
+          <button type="button" id="brunoThrPlus" title="Aumenta soglia BRUNO">+</button>
+        </div>
+        <input type="text" id="q1" placeholder="Cerca articolo (o più codici separati da virgola/spazio)..." style="min-width:250px">
+        <div id="sumOrdTop" title="Somma ORDINI AREA delle righe filtrate" style="display:inline-flex;flex:0 0 auto;align-items:center;gap:8px;padding:4px 12px;border-radius:8px;border:2px solid var(--info,#38bdf8);background:var(--alt);white-space:nowrap"></div>
+        <select id="g1">
+          <option value="MISS_ANY">Mancanti al CENTRALE (in C1, C7 o entrambi)</option>
+          <option value="REFILL">Da rifornire (assenti o sotto soglia, con disponibilità)</option>
+          <option value="LOW">Presenti al CENTRALE ma sotto soglia</option>
+          <option value="ORD_POS">Solo con Ordini Area &gt; 0</option>
+          <option value="HAS_ING">Segnalati in area ING (ingresso)</option>
+          <option value="HAS_OUT">Esclusi perché in OUTMAGA</option>
+          <option value="MISS_BOTH">Mancanti al CENTRALE, presenti in C1 e C7</option>
+          <option value="MISS_C1">Mancanti al CENTRALE, presenti solo in C1</option>
+          <option value="MISS_C7">Mancanti al CENTRALE, presenti solo in C7</option>
+          <option value="PRESENT">Presenti anche al CENTRALE</option>
+          <option value="ALL">Tutti gli articoli (C1 / C7)</option>
+        </select>
+        <select id="f1" aria-label="Filtro flusso BIANCO o BRUNO" style="min-width:135px;font-weight:700;border-color:var(--accent)"><option value="ALL">Tutti i flussi</option><option value="BIANCO">Solo BIANCO</option><option value="BRUNO">Solo BRUNO</option></select>
+        <select id="u1" aria-label="Filtro tipo UdC L o F / FC" style="min-width:130px;font-weight:700;border-color:#a78bfa">
+          <option value="ALL">Tutte le UdC</option>
+          <option value="L">Solo UdC L</option>
+          <option value="FFC">Solo UdC F / FC</option>
+        </select>
+        <button type="button" id="btnBianco" class="btn" title="Filtra Solo BIANCO (riclicca per Tutti i flussi)">BIANCO</button>
+        <button type="button" id="btnBruno" class="btn" title="Filtra Solo BRUNO (riclicca per Tutti i flussi)">BRUNO</button>
+        <button class="ok-b" id="x1">Excel</button><button id="c1">CSV</button>
+        <button id="xr">Lista rifornimento (Excel)</button>
+        <button id="cpRef" title="Copia la lista rifornimento negli appunti (formato TSV per Excel)">Copia missione</button>
+        <button id="pr">Stampa rifornimento</button>
+      </div>
+      <div class="tw"><table><thead id="h1"></thead><tbody id="b1"></tbody><tfoot id="foot1"></tfoot></table></div>
+      <div id="sumOrdBar" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--alt);display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;font-size:.83rem"></div>
+      <button id="m1" class="hid" style="margin-top:8px">Mostra altre righe</button>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: GIACENZE C1 / C7 ==================== -->
+  <section id="tab-coord" class="tab-panel" role="tabpanel">
+    <div class="card">
+      <h2><span>Dettaglio giacenze, quantità e coordinate (zona 7xx e C1)</span><span id="cnt2" class="muted"></span></h2>
+      <div class="filters">
+        <input type="text" id="q2" placeholder="Filtra articolo (o multi-codice), scaffale, campata..." style="min-width:260px">
+        <select id="z2"><option value="ALL">Tutte le zone</option><option value="C7">Solo area 7xx</option><option value="C1">Solo area C1</option></select>
+        <select id="fl2" aria-label="Flusso" style="font-weight:700;border-color:var(--accent)"><option value="ALL">Tutti i flussi</option><option value="BIANCO">Solo BIANCO</option><option value="BRUNO">Solo BRUNO</option></select>
+        <select id="u2" aria-label="Filtro tipo UdC L o F / FC" style="min-width:130px;font-weight:700;border-color:#a78bfa">
+          <option value="ALL">Tutte le UdC</option>
+          <option value="L">Solo UdC L</option>
+          <option value="FFC">Solo UdC F / FC</option>
+        </select>
+        <button class="ok-b" id="x2">Excel</button>
+      </div>
+      <div class="tw"><table><thead id="h2"></thead><tbody id="b2"></tbody></table></div>
+      <button id="m2" class="hid" style="margin-top:8px">Mostra altre righe</button>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: PLANIMETRIE ==================== -->
+  <section id="tab-pl" class="tab-panel" role="tabpanel">
+    <div class="filters">
+      <input type="text" id="q3" placeholder="Evidenzia i vani con l'articolo..." style="min-width:250px">
+      <select id="fl3" aria-label="Flusso" style="font-weight:700;border-color:var(--accent)"><option value="ALL">Tutti i flussi</option><option value="BIANCO">Solo BIANCO</option><option value="BRUNO">Solo BRUNO</option></select>
+      <select id="u3" aria-label="Filtro tipo UdC L o F / FC" style="min-width:130px;font-weight:700;border-color:#a78bfa">
+        <option value="ALL">Tutte le UdC</option>
+        <option value="L">Solo UdC L</option>
+        <option value="FFC">Solo UdC F / FC</option>
+      </select>
+      <button class="ok-b" id="x3">Excel vani</button>
+      <span class="muted" style="font-size:.78rem">● puntino rosso = vano con articoli in ordine area</span>
+    </div>
+    <div class="card"><h2>Planimetria C7 (scaffali 7xx)</h2><div id="mapC7"></div></div>
+    <div class="card"><h2>Planimetria C1</h2><div id="mapC1"></div></div>
+    <div class="card" id="detail" hidden></div>
+  </section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("it-IT");
+const deb=(f,t=180)=>{let h;return(...a)=>{clearTimeout(h);h=setTimeout(()=>f(...a),t)}};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const numIt=v=>{if(typeof v==="number")return isFinite(v)?v:0;const s=String(v||"").trim().replace(/\s+/g,"");if(!s)return 0;const n=Number(s.includes(".")&&s.includes(",")?s.replace(/\./g,"").replace(",","."):s.replace(",","."));return isFinite(n)?n:0};
+
+/* ---------- IMPOSTAZIONI GLOBALI ---------- */
+const CFG=Object.assign({capC7:198,capC1:360,bianco:"C,F,FC,L",c3Thr:100,ffcThr:60,brunoThr:10},JSON.parse(ls.get("nikCfgCentraleV1")||"{}"));
+const saveCfg=()=>ls.set("nikCfgCentraleV1",JSON.stringify(CFG));
+const flowSet=()=>new Set(CFG.bianco.split(",").map(s=>s.trim().toUpperCase()).filter(Boolean));
+function flow(u){u=String(u||"").trim().toUpperCase();if(u==="FS2")return"BRUNO";return flowSet().has(u)||u.startsWith("FC")?"BIANCO":"BRUNO"}
+const normArt=v=>String(v||"").replace(/\uFEFF/g,"").replace(/^\d{1,3}\./,"").replace(/[^A-Z0-9]/gi,"").toUpperCase();
+const isCentraleArea=a=>{a=String(a||"").trim().toUpperCase();return a.startsWith("M1")||a.startsWith("M6C")||a.startsWith("C3")};
+const isOutmagaArea=a=>String(a||"").trim().toUpperCase().startsWith("OUTMAGA");
+const isIngArea=a=>String(a||"").trim().toUpperCase().startsWith("ING");
+const parseTokens=raw=>{
+  const s=String(raw||"").trim().toLowerCase();
+  if(!s)return[];
+  // Se contiene virgole, punto e virgola, tab o più spazi, abilita multi-codice
+  if(/[,;\t\n]/.test(s))return s.split(/[,;\t\n]+/).map(t=>t.trim()).filter(Boolean);
+  const parts=s.split(/\s+/).filter(Boolean);
+  return parts.length>1?parts:[s];
+};
+let ORDM=null,ORDREF=null;
+const ordMap=()=>{if(!ORDM||ORDREF!==D.ord){ORDREF=D.ord;ORDM={};D.ord.forEach(r=>{const k=normArt(r.art);if(k)ORDM[k]=(ORDM[k]||0)+(Number(r.req)||numIt(r.req)||0)})}return ORDM};
+const ordTot=a=>ordMap()[normArt(a)]||0;
+const isZ7=s=>String(s||"").trim().padStart(3,"0").startsWith("7");
+const matchUdc=(udc,sel)=>{
+  if(!sel||sel==="ALL")return true;
+  const u=String(udc||"").trim().toUpperCase();
+  if(sel==="L")return u==="L";
+  if(sel==="FFC")return u==="F"||u==="FC"||u.startsWith("FC");
+  return true;
+};
+const udcLbl=u=>u==="L"?"UdC L":u==="FFC"?"UdC F / FC":"";
+
+/* ---------- DATI DEMO ---------- */
+const demo17=[
+ {art:"ELNEKFP1230",desc:"Forno PizzaGrey 430C",udc:"PRO",scaf:"755",camp:"017",gia:60,qta:60},
+ {art:"ELNSDLE11NSM1WE0",desc:"Frigo Tav. Senza Cella",udc:"L",scaf:"750",camp:"005",gia:356,qta:356},
+ {art:"BOHSMS4ENI06E",desc:"Lvst. B 13c ExtraSpace",udc:"L",scaf:"019",camp:"041",gia:116,qta:116},
+ {art:"JHOTRIOA9622OCEANA",desc:"SET 3 TROLLEY OCEAN",udc:"P2",scaf:"025",camp:"047",gia:41,qta:41},
+ {art:"AEGLR7FD114B",desc:"Lavatrice AEG",udc:"L",scaf:"752",camp:"010",gia:120,qta:120},
+ {art:"AEGLR6FE104",desc:"Lavatrice AEG 10kg",udc:"L",scaf:"020",camp:"055",gia:85,qta:85},
+ {art:"AEGFSE77707P",desc:"Lavastoviglie AEG",udc:"L",scaf:"754",camp:"012",gia:45,qta:45},
+ {art:"ART_SOLO_C1_C7",desc:"Articolo presente in C1 e C7 ma non in Centrale",udc:"F",scaf:"020",camp:"055",gia:24,qta:24},
+ {art:"ART_SOLO_C1_C7",desc:"Articolo presente in C1 e C7 ma non in Centrale",udc:"F",scaf:"752",camp:"010",gia:45,qta:45},
+ {art:"ELNFDAPLCH140",desc:"Piano cottura / elettrodomestico",udc:"L",scaf:"753",camp:"014",gia:50,qta:50},
+ {art:"ELNFDATHTTR9WH",desc:"Elettrodomestico demo",udc:"L",scaf:"756",camp:"020",gia:40,qta:40}
+];
+const demo3=[
+ {art:"ELNEKFP1230",desc:"Forno PizzaGrey 430C",area:"M1",udc:"PRO",scaf:"120",camp:"010",gia:6,pren:0,qta:15},
+ {art:"BOHSMS4ENI06E",desc:"Lvst. B 13c ExtraSpace",area:"C3",udc:"L",scaf:"210",camp:"018",gia:140,pren:10,qta:140},
+ {art:"AEGLR7FD114B",desc:"Lavatrice AEG",area:"C3",udc:"L",scaf:"115",camp:"008",gia:40,pren:5,qta:40},
+ {art:"ELNFDAPLCH140",desc:"Piano cottura / elettrodomestico",area:"M6C",udc:"L",scaf:"118",camp:"012",gia:90,pren:0,qta:90},
+ {art:"ELNFDATHTTR9WH",desc:"Elettrodomestico demo",area:"M1",udc:"L",scaf:"121",camp:"015",gia:102,pren:0,qta:102}
+];
+const demoOrd=[
+ {art:"AEGFSE77707P",area:"C3",stato:"ATTESA",tipo:"HI",righe:1,req:1,prel:0,res:1,vol:360.472},
+ {art:"AEGLR6FE104",area:"C3",stato:"ESECUZ",tipo:"AS",righe:1,req:1,prel:0,res:1,vol:380.742},
+ {art:"AEGLR7FD114B",area:"C3",stato:"ESECUZ",tipo:"VL",righe:3,req:7,prel:0,res:7,vol:378.81},
+ {art:"BOHSMS4ENI06E",area:"C3",stato:"ESECUZ",tipo:"PS",righe:2,req:4,prel:1,res:3,vol:350.0},
+ {art:"ELNFDAPLCH140",area:"C3",stato:"ESECUZ",tipo:"PS",righe:1,req:8,prel:0,res:8,vol:420.0},
+ {art:"ELNFDATHTTR9WH",area:"C3",stato:"ESECUZ",tipo:"PS",righe:1,req:3,prel:0,res:3,vol:410.0}
+];
+
+let D={c17:demo17,c3:demo3,ord:demoOrd,meta:{},prev:null,warn:""};
+let CMP=null,L1=200,L2=200;
+const S1={k:"prioN",d:-1},S2={k:"zona",d:1};
+
+/* ---------- PERSISTENZA INDEXEDDB ---------- */
+const idb=()=>new Promise((ok,ko)=>{const r=indexedDB.open("nikDashCentrale",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const idbSet=async(k,v)=>{try{(await idb()).transaction("k","readwrite").objectStore("k").put(v,k)}catch(e){}};
+const idbGet=async k=>{try{const d=await idb();return await new Promise(r=>{const q=d.transaction("k").objectStore("k").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}};
+const persist=()=>idbSet("state",D);
+
+const msg=(t,err)=>{const e=$("#msg");e.textContent=t;e.className=err?"err":"info";e.hidden=!t;clearTimeout(msg.t);if(!err&&t)msg.t=setTimeout(()=>e.hidden=true,7000)};
+
+/* ---------- LETTURA FILE ---------- */
+function normalizeStock(json,isCentrale=false){
+  if(!json.length)return{rows:[],miss:[],fatal:"il file è vuoto"};
+  const keys=Object.keys(json[0]),N=k=>String(k).trim().toUpperCase();
+  const f=(ex,pa)=>keys.find(k=>ex.includes(N(k)))||keys.find(k=>pa.some(p=>N(k).includes(p)));
+  const cA=f(["ARTICOLO_1","ARTICOLO"],["ARTICOLO","CODICE"]),
+        cD=f(["DESCRIZIONE"],["DESC"]),
+        cU=f(["TIPO UDC","TIPO_UDC"],["UDC"]),
+        cArea=f(["AREA"],["AREA"]),
+        cS=f(["SCAFFALE"],["SCAF","CORSIA"]),
+        cC=f(["CAMPATA"],["CAMP","VANO"]),
+        cG=f(["NR.GIACENZE","NR GIACENZE","GIACENZE"],["GIACENZE"]),
+        cP=f(["NR.PRENOTATE","NR PRENOTATE","UDC PRENOTATE","UDC PRENOTATI","PRENOTATE","PRENOTATI"],["PRENOT"]),
+        cQ=f(["QUANTITÀ STOCCATA","QUANTITA STOCCATA","QUANTITA","QUANTITÀ","QTA","QTÀ","PEZZI","PZ"],["QUANTIT","QTA","QTÀ","PEZZI"]);
+  const need=[["Articolo",cA]].concat(isCentrale?[]:[["Scaffale",cS],["Campata",cC]]).filter(x=>!x[1]).map(x=>x[0]);
+  if(need.length)return{rows:[],miss:[],fatal:"mancano colonne obbligatorie: "+need.join(", ")};
+  const miss=[["Descrizione",cD],["Tipo UdC (assunto L)",cU],["Giacenze (assunte 1)",cG]].filter(x=>!x[1]).map(x=>x[0]);
+  const pad=v=>{v=String(v||"").trim();return/^\d+$/.test(v)?v.padStart(3,"0"):v};
+  let filteredOutArea=0;
+  const rows=json.map(r=>{
+    const area=cArea?String(r[cArea]||"").trim().toUpperCase():"";
+    if(isCentrale&&cArea&&!isCentraleArea(area)&&!isOutmagaArea(area)&&!isIngArea(area)){filteredOutArea++;return null}
+    const rawArt=String(r[cA]||"").replace(/\uFEFF/g,"").trim().toUpperCase().replace(/^\d{1,3}\./,"");
+    const scaf=cS?pad(r[cS]):"";
+    const camp=cC?pad(r[cC]):"";
+    const gia=cG?numIt(r[cG]):1;
+    const pren=cP?numIt(r[cP]):0;
+    const hasQ=!!cQ&&String(r[cQ]??"").trim()!=="";
+    const qta=hasQ?numIt(r[cQ]):(gia||0);
+    return{art:rawArt,area,desc:cD?String(r[cD]||"").trim():"",udc:cU?String(r[cU]||"").trim().toUpperCase():"L",
+      scaf,camp,gia:gia||0,pren:pren||0,qta};
+  }).filter(Boolean).filter(r=>r.art&&(!r.scaf||!r.scaf.startsWith("999")));
+  return{rows,miss,filteredOutArea,usedArea:!!cArea};
+}
+function normalizeOrders(json){
+  if(!json.length)return{rows:[],fatal:"il file ordini è vuoto"};
+  const keys=Object.keys(json[0]);
+  const cleanKey=k=>String(k||"").replace(/^\uFEFF/,"").replace(/Ã[\s\u00a0]*/g,"A").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]+/gi," ").trim().toUpperCase();
+  const N=k=>cleanKey(k);
+  const findExact=pats=>keys.find(k=>pats.includes(N(k)));
+  const findIncl=(pats,excl=[])=>keys.find(k=>pats.some(p=>N(k).includes(p))&&!excl.some(e=>N(k).includes(e)));
+  const cA=findExact(["ARTICOLO","CODICE ARTICOLO","COD ART","SKU"])||findIncl(["ARTICOLO","COD ART","SKU"]);
+  const cReq=findExact(["QTA RICHIESTA","Q TA RICHIESTA","QUANTITA RICHIESTA","QTA RICH","RICHIESTA","UDC RICHIESTE","UDC RICHIESTA","QTA"])
+    ||findIncl(["QUANTITA RICH","QTA RICH","Q TA RICH","RICHIESTA","UDC RICH"],["TIPO","COD","DESC","STATO","AREA","PREL","RESID","EVAS"])
+    ||findIncl(["QTA","QUANTITA"],["PREL","RESID","EVAS","GIAC","DESC","TIPO","COD"]);
+  if(!cA)return{rows:[],fatal:"colonna Articolo non trovata. Colonne presenti: "+keys.join(", ")};
+  if(!cReq)return{rows:[],fatal:"colonna Quantità Richiesta non trovata. Colonne presenti: "+keys.join(", ")};
+  const cArea=findExact(["AREA"])||findIncl(["AREA"]),
+        cSt=findExact(["STATO"])||findIncl(["STATO"]),
+        cTip=findExact(["TIPO ORDINE","TIPO_ORDINE","TIPO"])||findIncl(["TIPO ORDINE","TIPO_ORDINE"]),
+        cPre=findIncl(["PRELEVAT"]),
+        cRes=findIncl(["RESIDU"]),
+        cVol=findIncl(["VOLUME","VOL"]);
+  const rows=json.map(r=>{
+    const art=String(r[cA]||"").replace(/\uFEFF/g,"").trim().toUpperCase();
+    const rawReq=numIt(r[cReq]);
+    const req=rawReq>0?rawReq:0;
+    const prel=cPre?numIt(r[cPre]):0,res=cRes?numIt(r[cRes]):Math.max(0,req-prel);
+    return{art,area:cArea?String(r[cArea]||"N/D").trim():"C3",stato:cSt?String(r[cSt]||"N/D").trim().toUpperCase():"N/D",
+      tipo:cTip?String(r[cTip]||"N/D").trim().toUpperCase():"N/D",righe:1,req,prel,res,vol:cVol?numIt(r[cVol]):0};
+  }).filter(r=>r.art);
+  return{rows,usedArt:cA,usedReq:cReq,totReq:rows.reduce((s,r)=>s+r.req,0)};
+}
+function snapshotC3(){
+  const snap={};
+  D.c3.forEach(r=>{const k=normArt(r.art);if(k)snap[k]=(snap[k]||0)+(r.gia||0)});
+  return snap;
+}
+async function loadFile(file,target){
+  try{
+    let json;
+    if(/\.json$/i.test(file.name)){
+      json=JSON.parse(await file.text());
+      if(!Array.isArray(json))throw Error("il JSON deve essere un elenco di righe");
+    }else if(/\.(csv|txt)$/i.test(file.name)){
+      const txt=(await file.text()).replace(/^\uFEFF/,"");
+      const firstLine=txt.split(/\r?\n/).find(l=>l.trim())||"";
+      const sep=firstLine.split(";").length>=firstLine.split(",").length?(firstLine.split(";").length>firstLine.split("\t").length?";":"\t"):",";
+      const wb=XLSX.read(txt,{type:"string",FS:sep,raw:true});
+      for(const n of wb.SheetNames){json=XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:"",raw:true});if(json.length)break}
+    }else{
+      const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+      for(const n of wb.SheetNames){json=XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:""});if(json.length)break}
+    }
+    if(target==="ord"){
+      const {rows,fatal,usedArt,usedReq,totReq}=normalizeOrders(json||[]);
+      if(fatal)throw Error(fatal);
+      D.ord=rows;D.meta.ord={name:file.name,when:new Date().toISOString(),colReq:usedReq,totReq};
+      CMP=null;persist();renderAll();
+      msg(`Caricate ${fmt(rows.length)} righe ordini (${fmt(totReq)} UdC totali richieste, colonna "${usedReq}" / articolo "${usedArt}") da ${file.name}`);
+      return;
+    }
+    const {rows,miss,fatal,usedArea,filteredOutArea}=normalizeStock(json||[],target==="c3");
+    if(fatal)throw Error(fatal);
+    if(!rows.length)throw Error(target==="c3"?"nessuna riga trovata con Area M1, M6C o C3":"nessuna riga valida");
+    if(target==="c3")D.prev=snapshotC3();
+    D[target]=rows;D.meta[target]={name:file.name,when:new Date().toISOString(),excl:filteredOutArea||0};
+    D.warn=miss.length?`${file.name}: colonne assunte: ${miss.join(", ")}`:"";
+    CMP=null;L1=L2=200;persist();renderAll();
+    const extra=target==="c3"&&usedArea?` (filtrate M1/M6C/C3${filteredOutArea?`, escluse ${fmt(filteredOutArea)} righe di altre aree`:""})`:"";
+    miss.length?msg("Caricato con avvisi: "+D.warn,1):msg(`Caricate ${fmt(rows.length)} righe${extra} da ${file.name}`);
+  }catch(e){msg(`Errore lettura ${file.name}: ${e.message}`,1)}
+}
+[["fileC17","c17"],["fileC3","c3"],["fileOrd","ord"]].forEach(([id,t])=>{
+  const i=$("#"+id);i.onchange=()=>{if(i.files[0])loadFile(i.files[0],t);i.value=""};
+});
+
+/* ---------- CONFRONTO STOCK C1 / C7 / MAGAZINO CENTRALE (SOLO ARTICOLI DI C1 E C7) ---------- */
+function build(){
+  if(CMP)return CMP;
+  const ordM=ordMap();
+  const prev=D.prev||null;
+  const m={},get=r=>{const k=normArt(r.art)||r.art;return m[k]??={art:r.art,desc:"",flows:new Set(),c1:[],c7:[],c3:[],outmaga:new Set(),ing:new Set(),udcC1:0,qtaC1:0,udcC7:0,qtaC7:0,udcC3:0,qtaC3:0,prenC3:0}};
+  const add=(r,k,u,q)=>{const x=get(r);if(!x.desc)x.desc=r.desc;x.flows.add(flow(r.udc));x[k].push(r);x[u]+=r.gia;x[q]+=r.qta};
+  D.c17.forEach(r=>isZ7(r.scaf)?add(r,"c7","udcC7","qtaC7"):add(r,"c1","udcC1","qtaC1"));
+  D.c3.forEach(r=>{
+    const k=normArt(r.art)||r.art;
+    if(!m[k])return;
+    const x=m[k];
+    if(!x.desc)x.desc=r.desc;
+    if(isOutmagaArea(r.area)){x.outmaga.add(r.area);return;}
+    if(isIngArea(r.area)){x.ing.add(r.area);return;}
+    x.c3.push(r);
+    x.udcC3+=r.gia;
+    x.qtaC3+=r.qta;
+    x.prenC3+=(r.pren||0);
+  });
+  const thrL=Math.max(0,Number(CFG.c3Thr??100)||0);
+  const thrFFC=Math.max(0,Number(CFG.ffcThr??60)||0);
+  const thrBruno=Math.max(0,Number(CFG.brunoThr??10)||0);
+  return CMP=Object.values(m).map(x=>{
+    const key=normArt(x.art);
+    const i1=x.c1.length>0,i7=x.c7.length>0,i3=x.c3.length>0;
+    const ordReq=ordM[key]||0;
+    const isBrunoOnly=x.flows.has("BRUNO")&&!x.flows.has("BIANCO");
+    const isFFC=[...x.c1,...x.c7,...x.c3].some(r=>{const u=String(r.udc||"").trim().toUpperCase();return u==="F"||u.startsWith("FC")});
+    const thr=isBrunoOnly?thrBruno:(isFFC?thrFFC:thrL);
+    const totalQta=x.qtaC3+x.qtaC1+x.qtaC7;
+    const totalUdc=x.udcC3+x.udcC1+x.udcC7;
+    const pzPerUdc=totalUdc>0?Math.max(1,totalQta/totalUdc):1;
+    const ordUdcBruno=ordReq>0?Math.ceil(ordReq/pzPerUdc):0;
+    const prenUdcBruno=x.prenC3>0?Math.ceil(x.prenC3/pzPerUdc):0;
+    const rimC3=isBrunoOnly?(x.udcC3-prenUdcBruno-ordUdcBruno):(x.udcC3-ordReq-x.prenC3);
+    const prevC3=prev?(prev[key]??0):null;
+    const deltaC3=prevC3!==null?x.udcC3-prevC3:null;
+    let gap="PRESENT",gl="Presente al CENTRALE",gc="present-c3";
+    if(!i3&&i1&&i7){gap="MISS_BOTH";gl="Manca al CENTRALE (C1 + C7)";gc="miss-c3"}
+    else if(!i3&&i1){gap="MISS_C1";gl="Manca al CENTRALE (solo C1)";gc="miss-c3"}
+    else if(!i3&&i7){gap="MISS_C7";gl="Manca al CENTRALE (solo C7)";gc="miss-c3"}
+    const hasOutmaga=x.outmaga.size>0;
+    const hasIng=x.ing.size>0;
+    const ingTxt=[...x.ing].sort().join(", ");
+    const lv=rimC3<=0?"ABS":rimC3<thr?"LOW":"OK";
+    const need=(hasOutmaga||lv==="OK")?0:Math.ceil(thr-rimC3);let left=need;const picks=[],picksD=[];
+    if(!hasOutmaga){
+      for(const r of [...x.c7.map(z=>({...z,_z:"C7"})),...x.c1.map(z=>({...z,_z:"C1"}))].filter(r=>r.gia>0).sort((a,b)=>a.gia-b.gia)){
+        if(left<=0)break;const t=Math.min(r.gia,left);picks.push(`${r._z} ${r.scaf}-${r.camp}: ${t} ${r.udc}`);picksD.push({loc:`${r._z}.${r.scaf}.${r.camp}`,t,all:t>=r.gia});left-=t}
+    }
+    const alloc=need-left;
+    const prio=hasOutmaga?"Escluso (OUTMAGA)":alloc>0?(lv==="ABS"?"Alta":rimC3<thr/2?"Media":"Bassa"):"—";
+    return{...x,hasOutmaga,hasIng,ingTxt,isBrunoOnly,ordReq,rimC3,deltaC3,isNewMiss:prevC3!==null&&prevC3>0&&x.udcC3===0,gap,gl,gc,lv,thr,need,alloc,picks,picksD,prio,prioN:hasOutmaga?0:({Alta:3,Media:2,Bassa:1}[prio]||0),
+      flowsTxt:[...x.flows].sort().join("/"),n1:x.c1.length,n7:x.c7.length,n3:x.c3.length};
+  });
+}
+const sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
+const srt=(a,S)=>a.slice().sort((x,y)=>{
+  const u=x[S.k],v=y[S.k];
+  const c=typeof u==="number"&&typeof v==="number"?u-v:String(u??"").localeCompare(String(v??""),"it",{numeric:true});
+  return c?c*S.d:String(x.art).localeCompare(String(y.art));
+});
+const thead=(cols,S)=>"<tr>"+cols.map(([k,l,c])=>`<th data-k="${k}" class="${c||""}">${l}${S.k===k?(S.d>0?" ▲":" ▼"):""}</th>`).join("")+"</tr>";
+const setSort=(S,th)=>{const k=th.dataset.k;if(S.k===k)S.d*=-1;else{S.k=k;S.d=th.classList.contains("num")?-1:1}};
+const coords=(rows,cls)=>{
+  if(!rows.length)return"—";
+  const t=r=>`<span class="tag ${cls}">${r.area?`[${esc(r.area)}] `:""}${esc(r.scaf)}-${esc(r.camp)} (${fmt(r.gia)} ${esc(r.udc)})</span>`;
+  const h=rows.slice(0,2).map(t).join(" ");
+  return rows.length>2?`${h} <button class="more" data-more data-n="${rows.length-2}">+${rows.length-2}</button><span class="hid">${rows.slice(2).map(t).join(" ")}</span>`:h;
+};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-more]");
+  if(b){const s=b.nextElementSibling;s.classList.toggle("hid");b.textContent=s.classList.contains("hid")?"+"+b.dataset.n:"−"}
+});
+
+/* ---------- TAB 1: CONFRONTO MANCANTI CENTRALE ---------- */
+const COLS1=[["art","Articolo"],["desc","Descrizione"],["ordReq","Ordini Area","num"],["flowsTxt","Flusso","center"],["gl","Stato","center"],["prioN","Priorità","center"],
+ ["udcC1","C1","num"],["udcC7","C7","num"],["udcC3","Centrale","num"],["prenC3","Pren.","num"],["rimC3","Rim.","num"],
+ ["need","Rif.","num"],["alloc","Prelievo"],["n1","Coord. C1"],["n7","Coord. C7"],["n3","Coord. Centr."]];
+function filt1(){
+  const toks=parseTokens($("#q1").value),g=$("#g1").value,f=$("#f1").value,u=$("#u1").value;
+  return build().filter(x=>{
+    if(g==="MISS_ANY"&&!x.gap.startsWith("MISS"))return false;
+    if(g==="LOW"&&x.lv!=="LOW")return false;
+    if(g==="REFILL"&&!(x.alloc>0))return false;
+    if(g==="ORD_POS"&&!(x.ordReq>0))return false;
+    if(g==="HAS_ING"&&!x.hasIng)return false;
+    if(g==="HAS_OUT"&&!x.hasOutmaga)return false;
+    if(!["MISS_ANY","LOW","REFILL","ORD_POS","HAS_ING","HAS_OUT","ALL"].includes(g)&&x.gap!==g)return false;
+    if(f!=="ALL"&&!x.flows.has(f))return false;
+    if(u!=="ALL"&&![...x.c1,...x.c7,...x.c3].some(r=>matchUdc(r.udc,u)))return false;
+    if(toks.length){
+      const hay=`${x.art} ${x.desc} ${[...x.c1,...x.c7,...x.c3].map(r=>(r.area||"")+" "+r.scaf+"-"+r.camp).join(" ")}`.toLowerCase();
+      if(!toks.some(t=>hay.includes(t)))return false;
+    }
+    return true});
+}
+function bars(title,data){
+  const mx=Math.max(1,...data.map(d=>d.v));
+  return`<div class="card"><h2>${title}</h2>${data.length?data.map(d=>`<div class="bar"><span title="${esc(d.l)}">${esc(d.l)}</span><i style="width:${Math.max(2,d.v/mx*100)}%"></i><b>${fmt(d.v)}</b></div>`).join(""):'<span class="muted">Nessun dato.</span>'}</div>`;
+}
+function updSumTop(){
+  try{
+    const el=document.getElementById("sumOrdTop");if(!el)return;
+    const f=document.getElementById("f1").value;
+    const u=document.getElementById("u1").value;
+    const rws=filt1();
+    const tot=rws.reduce((a,x)=>a+(Number(x.ordReq)||0),0);
+    const flTxt=(f==="ALL"?"tutti i flussi":"solo "+f)+(u!=="ALL"?" · "+udcLbl(u):"");
+    el.innerHTML='<span style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em">Somma Ordini Area ('+esc(flTxt)+') · '+rws.length+' righe</span><b class="mono" style="font-size:1.2rem;color:var(--info,#38bdf8)">'+tot.toLocaleString("it-IT")+'</b>';
+  }catch(e){console.error("sumOrdTop",e)}
+}
+function render1(){
+  updSumTop();
+  const fSel=$("#f1").value,uSel=$("#u1").value;
+  const base=build().filter(x=>(fSel==="ALL"||x.flows.has(fSel))&&(uSel==="ALL"||[...x.c1,...x.c7,...x.c3].some(r=>matchUdc(r.udc,uSel))));
+  const miss=base.filter(x=>x.gap.startsWith("MISS")),low=base.filter(x=>x.lv==="LOW"),
+    m1=base.filter(x=>x.gap==="MISS_C1"),m7=base.filter(x=>x.gap==="MISS_C7"),mb=base.filter(x=>x.gap==="MISS_BOTH"),
+    pres=base.filter(x=>x.n3),ref=base.filter(x=>x.alloc>0);
+  const flLbl=(fSel==="ALL"?"Tutti i flussi":"Flusso "+fSel)+(uSel!=="ALL"?" · "+udcLbl(uSel):"");
+  $("#kpis").innerHTML=`
+   <div class="kpi" style="--kc:var(--bad)"><div class="l">Articoli mancanti al CENTRALE (${esc(flLbl)})</div><div class="v bad">${fmt(miss.length)}</div><div class="s">Disp. C1/C7: <b>${fmt(sum(miss,"udcC1")+sum(miss,"udcC7"))} UdC</b></div></div>
+   <div class="kpi" style="--kc:var(--warn)"><div class="l">Sotto soglia (L &lt; ${CFG.c3Thr} · F-FC &lt; ${CFG.ffcThr} · BRUNO &lt; ${CFG.brunoThr})</div><div class="v warnc">${fmt(low.length)}</div><div class="s">UdC CENTRALE: <b>${fmt(sum(low,"udcC3"))}</b></div></div>
+   <div class="kpi"><div class="l">Solo C1 / Solo C7 / Entrambi</div><div class="v warnc">${fmt(m1.length)} / ${fmt(m7.length)} / ${fmt(mb.length)}</div><div class="s">Solo C1: ${fmt(sum(m1,"udcC1"))} UdC · Solo C7: ${fmt(sum(m7,"udcC7"))} UdC</div></div>
+   <div class="kpi" style="--kc:var(--ok)"><div class="l">Presenti al CENTRALE</div><div class="v good">${fmt(pres.length)}</div><div class="s">${fmt(sum(pres,"udcC3"))} UdC (M1 / M6C / C3)</div></div>
+   <div class="kpi" style="--kc:var(--bad)"><div class="l">Da rifornire</div><div class="v bad">${fmt(ref.length)}</div><div class="s">UdC prelevabili: <b>${fmt(sum(ref,"alloc"))}</b></div></div>
+   <div class="kpi" style="--kc:var(--info)"><div class="l">Totale Ordini Area (${esc(flLbl)})</div><div class="v infoc">${fmt(sum(base,"ordReq"))}</div><div class="s">Su <b>${fmt(base.filter(x=>x.ordReq>0).length)}</b> articoli richiesti</div></div>`;
+  const allMiss=build().filter(x=>x.gap.startsWith("MISS")&&(uSel==="ALL"||[...x.c1,...x.c7,...x.c3].some(r=>matchUdc(r.udc,uSel))));
+  $("#charts").innerHTML=bars(`Top 10 mancanti (${esc(flLbl)})`,srt(miss.map(x=>({art:x.art,v:x.udcC1+x.udcC7})),{k:"v",d:-1}).slice(0,10).map(x=>({l:x.art,v:x.v})))+
+    bars("Ordini Area per flusso (UdC richieste)",[["BIANCO","BIANCO"],["BRUNO","BRUNO"]].map(([f,l])=>({l,v:sum(build().filter(x=>x.flows.has(f)&&(uSel==="ALL"||[...x.c1,...x.c7,...x.c3].some(r=>matchUdc(r.udc,uSel)))),"ordReq")})))+bars("Mancanti per flusso",["BIANCO","BRUNO"].map(f=>({l:f,v:allMiss.filter(x=>x.flows.has(f)).length})));
+  const rows=srt(filt1(),S1);
+  $("#cnt1").textContent=`${fmt(rows.length)} articoli`;
+  $("#h1").innerHTML=thead(COLS1,S1);
+  $("#b1").innerHTML=rows.slice(0,L1).map(x=>{
+    const c3c=x.udcC3<x.thr?"under100":"";
+    const rimc=x.rimC3<x.thr?"under100":"";
+    const dlt=x.deltaC3!==null&&x.deltaC3!==0?`<span class="${x.deltaC3>0?"delta-up":"delta-down"}">${x.deltaC3>0?"+"+fmt(x.deltaC3):fmt(x.deltaC3)}</span>`:"";
+    const newB=x.isNewMiss?`<span class="badge-new" title="Era presente nel caricamento precedente">NEW</span>`:"";
+    const outB=x.hasOutmaga?`<span class="badge-out" title="Presente in area OUTMAGA: escluso dal rifornimento">OUTMAGA</span>`:"";
+    const ingB=x.hasIng?`<span class="badge-ing" title="Presente in area ingresso: ${esc(x.ingTxt)}">ING: ${esc(x.ingTxt)}</span>`:"";
+    return`<tr><td class="mono"><b>${esc(x.art)}</b>${newB}${outB}${ingB}</td><td class="col-desc" title="${esc(x.desc)}">${esc(x.desc)}</td>
+     <td class="num mono">${x.ordReq>0?`<b>${fmt(x.ordReq)}</b>`:`<span class="muted">0</span>`}</td>
+     <td class="center">${[...x.flows].map(f=>`<span class="pill ${f.toLowerCase()}">${f}</span>`).join(" ")}</td>
+     <td class="center"><span class="pill ${x.gc}">${x.gl}</span></td>
+     <td class="center">${x.prio==="—"?"—":x.hasOutmaga?`<span class="pill bassa">OUTMAGA</span>`:`<span class="pill ${x.prio.toLowerCase()}">${x.prio}</span>`}</td>
+     <td class="num mono">${fmt(x.udcC1)}</td>
+     <td class="num mono">${fmt(x.udcC7)}</td>
+     <td class="num mono ${c3c}"><b>${fmt(x.udcC3)}</b>${dlt}</td>
+     <td class="num mono">${x.prenC3>0?`<b>${fmt(x.prenC3)}</b>`:`<span class="muted">0</span>`}</td>
+     <td class="num mono ${rimc}"><b>${fmt(x.rimC3)}</b></td>
+     <td class="num mono">${x.need?`<b>${fmt(x.need)}</b>`:"—"}</td>
+     <td class="mono col-pick">${x.picks.map(esc).join("<br>")||"—"}</td>
+     <td class="col-coord">${coords(x.c1,"c1")}</td><td class="col-coord">${coords(x.c7,"c7")}</td>
+     <td class="col-coord">${x.c3.length?coords(x.c3,"c3 "+c3c):`<span class="abs">0 UdC</span>`}</td></tr>`}).join("");
+
+  const totOrdFiltered=sum(rows,"ordReq"),totC1Filtered=sum(rows,"udcC1"),totC7Filtered=sum(rows,"udcC7"),
+        totC3Filtered=sum(rows,"udcC3"),totPrenFiltered=sum(rows,"prenC3"),totRimFiltered=sum(rows,"rimC3"),totNeedFiltered=sum(rows,"need");
+
+  $("#foot1").innerHTML=`<tr style="background:var(--alt);font-weight:800;border-top:2px solid var(--accent)">
+    <td colspan="2">SOMMA (${esc(flLbl.toUpperCase())}) · ${fmt(rows.length)} righe</td>
+    <td class="num mono infoc">${fmt(totOrdFiltered)}</td>
+    <td class="center">${fSel==="ALL"?"ALL":`<span class="pill ${fSel.toLowerCase()}">${esc(fSel)}</span>`}</td>
+    <td colspan="2" class="muted">Totale filtrato</td>
+    <td class="num mono">${fmt(totC1Filtered)}</td>
+    <td class="num mono">${fmt(totC7Filtered)}</td>
+    <td class="num mono">${fmt(totC3Filtered)}</td>
+    <td class="num mono">${fmt(totPrenFiltered)}</td>
+    <td class="num mono">${fmt(totRimFiltered)}</td>
+    <td class="num mono">${fmt(totNeedFiltered)}</td>
+    <td colspan="4"></td>
+  </tr>`;
+
+  const bk={BIANCO:0,BRUNO:0,MISTO:0},bn={BIANCO:0,BRUNO:0,MISTO:0};
+  build().filter(x=>uSel==="ALL"||[...x.c1,...x.c7,...x.c3].some(r=>matchUdc(r.udc,uSel))).forEach(x=>{const k=x.flows.size>1?"MISTO":[...x.flows][0]||"BIANCO";bk[k]+=x.ordReq;if(x.ordReq>0)bn[k]++});
+  const chip=(k,l,c)=>`<span style="margin-right:14px"><span class="pill ${c}">${l}</span> <b class="mono infoc" style="font-size:1.02rem">${fmt(bk[k])}</b> <span class="muted">(${fmt(bn[k])} art.)</span></span>`;
+  $("#sumOrdBar").hidden=false;
+  $("#sumOrdBar").innerHTML=`<div><strong>Somma ORDINI AREA per flusso:</strong> ${chip("BIANCO","BIANCO","bianco")}${chip("BRUNO","BRUNO","bruno")}${bk.MISTO?chip("MISTO","MISTO",""):""}<span class="muted">· Totale <b>${fmt(bk.BIANCO+bk.BRUNO+bk.MISTO)}</b></span></div>
+   <div class="mono muted" style="font-size:.78rem">Filtro attivo ${esc(flLbl)}: ordini <b>${fmt(totOrdFiltered)}</b> · UdC C1: <b>${fmt(totC1Filtered)}</b> · C7: <b>${fmt(totC7Filtered)}</b> · CENTRALE: <b>${fmt(totC3Filtered)}</b> · Pren.: <b>${fmt(totPrenFiltered)}</b> · Da rifornire: <b>${fmt(totNeedFiltered)}</b></div>`;
+
+  $("#m1").classList.toggle("hid",rows.length<=L1);
+}
+
+/* ---------- TAB 2: GIACENZE ---------- */
+const COLS2=[["zona","Zona"],["coord","Coord."],["art","Articolo"],["desc","Descrizione"],["udc","UdC"],["flusso","Flusso","center"],["gia","UdC","num"],["qta","Pz","num"],["ord","Ordini","num"]];
+function rows2(){
+  const toks=parseTokens($("#q2").value),z=$("#z2").value,u=$("#u2").value;
+  return srt(D.c17.map(r=>({...r,zona:isZ7(r.scaf)?"C7":"C1",coord:r.scaf+"-"+r.camp,ord:ordTot(r.art),flusso:flow(r.udc)})).filter(r=>{
+    if(z!=="ALL"&&r.zona!==z)return false;
+    if($("#fl2").value!=="ALL"&&r.flusso!==$("#fl2").value)return false;
+    if(!matchUdc(r.udc,u))return false;
+    if(toks.length){
+      const hay=`${r.zona} ${r.coord} ${r.art} ${r.desc} ${r.udc}`.toLowerCase();
+      if(!toks.some(t=>hay.includes(t)))return false;
+    }
+    return true}),S2);
+}
+function render2(){
+  const rows=rows2();
+  $("#cnt2").textContent=`${fmt(rows.length)} righe · ${fmt(sum(rows,"gia"))} UdC (BIANCO ${fmt(sum(rows.filter(r=>r.flusso==="BIANCO"),"gia"))} · BRUNO ${fmt(sum(rows.filter(r=>r.flusso==="BRUNO"),"gia"))})`;
+  $("#h2").innerHTML=thead(COLS2,S2);
+  $("#b2").innerHTML=rows.slice(0,L2).map(r=>`<tr><td><span class="tag ${r.zona.toLowerCase()}">${r.zona}</span></td><td class="mono">${esc(r.coord)}</td><td class="mono"><b>${esc(r.art)}</b></td><td class="col-desc" title="${esc(r.desc)}">${esc(r.desc)}</td><td class="mono">${esc(r.udc)}</td><td class="center"><span class="pill ${r.flusso.toLowerCase()}">${r.flusso}</span></td><td class="num mono">${fmt(r.gia)}</td><td class="num mono"><b>${fmt(r.qta)}</b></td><td class="num mono infoc">${r.ord>0?`<b>${fmt(r.ord)}</b>`:`<span class="muted">0</span>`}</td></tr>`).join("");
+  $("#m2").classList.toggle("hid",rows.length<=L2);
+}
+
+/* ---------- TAB 3: PLANIMETRIE ---------- */
+function vani(z){
+  const v=new Map(),u=$("#u3").value;
+  D.c17.filter(r=>(isZ7(r.scaf)?"C7":"C1")===z&&($("#fl3").value==="ALL"||flow(r.udc)===$("#fl3").value)&&matchUdc(r.udc,u)).forEach(r=>{
+    const k=r.scaf+"|"+r.camp;let o=v.get(k);if(!o)v.set(k,o={zona:z,scaf:r.scaf,camp:r.camp,gia:0,qta:0,arts:new Set(),hasOrd:false,rows:[]});
+    o.gia+=r.gia;o.qta+=r.qta;o.arts.add(r.art);if(ordTot(r.art)>0)o.hasOrd=true;o.rows.push(r)});
+  return v;
+}
+function render3(){
+  const q=$("#q3").value.trim().toUpperCase();
+  [["C7",CFG.capC7],["C1",CFG.capC1]].forEach(([z,cap])=>{
+    const v=vani(z),occ=v.size,pct=cap?Math.round(occ/cap*100):0,byS={};
+    v.forEach(o=>(byS[o.scaf]??=[]).push(o));
+    const mx=Math.max(1,...[...v.values()].map(o=>o.gia));
+    $("#map"+z).innerHTML=`<div style="margin-bottom:8px"><b>${occ}</b> vani occupati su ${cap} (${pct}%) · liberi: <b>${Math.max(0,cap-occ)}</b><div class="prog"><i style="width:${Math.min(100,pct)}%"></i></div></div>`+
+      (Object.keys(byS).sort().map(s=>`<div class="shelf"><span class="mono lbl">Scaf ${esc(s)}</span>${byS[s].sort((a,b)=>a.camp.localeCompare(b.camp)).map(o=>
+        `<button class="vano${q&&o.rows.some(r=>r.art.includes(q))?" hit":""}${o.hasOrd?" has-ord":""}" style="--i:${(.15+.85*o.gia/mx).toFixed(2)}" data-v="${esc(z+"|"+o.scaf+"|"+o.camp)}" title="${esc(`${o.scaf}-${o.camp}: ${o.gia} UdC · ${o.arts.size} art.${o.hasOrd?" · ORDINI ATTIVI":""}`)}">${esc(o.camp)}</button>`).join("")}</div>`).join("")||'<span class="muted">Nessun dato.</span>');
+  });
+}
+$("#tab-pl").addEventListener("click",e=>{
+  const b=e.target.closest("[data-v]");if(!b)return;
+  const u=$("#u3").value;
+  const [z,s,c]=b.dataset.v.split("|"),rows=D.c17.filter(r=>r.scaf===s&&r.camp===c&&($("#fl3").value==="ALL"||flow(r.udc)===$("#fl3").value)&&matchUdc(r.udc,u)),d=$("#detail");
+  d.hidden=false;
+  d.innerHTML=`<h2><span>Vano ${esc(s)}-${esc(c)} (${z})</span><span class="muted">${fmt(sum(rows,"gia"))} UdC · ${new Set(rows.map(r=>r.art)).size} articoli</span></h2><div class="tw"><table><tr><th>Articolo</th><th>Descrizione</th><th>Tipo UdC</th><th class="center">Flusso</th><th class="num">UdC</th><th class="num">Ordini Area</th></tr>${rows.map(r=>`<tr><td class="mono"><b>${esc(r.art)}</b></td><td class="col-desc" title="${esc(r.desc)}">${esc(r.desc)}</td><td>${esc(r.udc)}</td><td class="center"><span class="pill ${flow(r.udc).toLowerCase()}">${flow(r.udc)}</span></td><td class="num">${fmt(r.gia)}</td><td class="num"><b>${fmt(ordTot(r.art))}</b></td></tr>`).join("")}</table></div>`;
+});
+
+/* ---------- ESPORTAZIONI ---------- */
+const today=()=>new Date().toISOString().slice(0,10);
+const xl=(rows,sheet,name)=>{if(!rows.length){msg("Nessuna riga da esportare.",1);return}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),sheet);XLSX.writeFile(wb,`${name}_NIK_${today()}.xlsx`)};
+const csv=(rows,name)=>{if(!rows.length){msg("Nessuna riga da esportare.",1);return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(rows),{FS:";"})],{type:"text/csv"}));
+  a.download=`${name}_NIK_${today()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+const out1=x=>({"Articolo":x.art,"Descrizione":x.desc,"Ordini Area":x.ordReq,"Flusso":x.flowsTxt,"Stato vs CENTRALE":x.gl,"Priorità":x.prio,"Soglia UdC":x.thr,
+  "UdC C1":x.udcC1,"UdC C7":x.udcC7,"CENTRALE (UdC)":x.udcC3,"Prenotate (UdC)":x.prenC3,"Delta vs prec.":x.deltaC3??"","Rim. CENTRALE":x.rimC3,"Da rifornire (UdC)":x.need,"Prelievo suggerito":x.picks.join(" | "),"Area ING":x.ingTxt,"Escluso OUTMAGA":x.hasOutmaga?"SI":"NO"});
+const rowsRef=()=>{const f=$("#f1").value,u=$("#u1").value;return srt(build().filter(x=>x.alloc>0&&(f==="ALL"||x.flows.has(f))&&(u==="ALL"||[...x.c1,...x.c7,...x.c3].some(r=>matchUdc(r.udc,u)))),{k:"prioN",d:-1}).map(x=>({"Priorità":x.prio,"Articolo":x.art,"Descrizione":x.desc,"Flusso":x.flowsTxt,"Ordini Area":x.ordReq,"CENTRALE (UdC)":x.udcC3,"Prenotate (UdC)":x.prenC3,"Rim. CENTRALE":x.rimC3,"Soglia":x.thr,"Da rifornire":x.need,"Prelievo da":x.picks.join(" | ")}))};
+$("#x1").onclick=()=>xl(srt(filt1(),S1).map(out1),"Confronto_CENTRALE","Mancanti_CENTRALE");
+$("#c1").onclick=()=>csv(srt(filt1(),S1).map(out1),"Mancanti_CENTRALE");
+const xlRef=()=>{
+  const f=$("#f1").value,u=$("#u1").value;
+  const arts=build().filter(x=>x.alloc>0&&x.picksD.length&&(f==="ALL"||x.flows.has(f))&&(u==="ALL"||[...x.c1,...x.c7,...x.c3].some(r=>matchUdc(r.udc,u)))).sort((a,b)=>String(a.art).localeCompare(String(b.art)));
+  if(!arts.length){msg("Nessun articolo da rifornire.",1);return}
+  const bd={top:{style:"thin",color:{rgb:"000000"}},bottom:{style:"thin",color:{rgb:"000000"}},left:{style:"thin",color:{rgb:"000000"}},right:{style:"thin",color:{rgb:"000000"}}};
+  const ctr={horizontal:"center",vertical:"center"};
+  const hs={font:{bold:true},alignment:ctr,fill:{fgColor:{rgb:"D9D9D9"}},border:bd},ds={alignment:ctr,border:bd},ts={font:{bold:true},alignment:{horizontal:"right",vertical:"center"},fill:{fgColor:{rgb:"A6A6A6"}},border:bd},tn={font:{bold:true},alignment:ctr,fill:{fgColor:{rgb:"A6A6A6"}},border:bd};
+  const aoa=[["Articolo","Ubicazione","Udc"]],styles=[[hs,hs,hs]],merges=[];let grand=0;
+  arts.forEach(x=>{
+    const r0=aoa.length;
+    x.picksD.forEach((d,i)=>{grand+=d.t;aoa.push([i===0?x.art:"",d.loc,d.all?`TUTTI ${d.t} UDC`:`${d.t} UDC`]);styles.push([ds,ds,ds])});
+    if(x.picksD.length>1)merges.push({s:{r:r0,c:0},e:{r:aoa.length-1,c:0}});
+  });
+  aoa.push(["TOT:","",`${grand} UDC`]);styles.push([ts,ts,tn]);merges.push({s:{r:aoa.length-1,c:0},e:{r:aoa.length-1,c:1}});
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  styles.forEach((row,r)=>row.forEach((st,c)=>{const a=XLSX.utils.encode_cell({r,c});if(!ws[a])ws[a]={t:"s",v:""};ws[a].s=st}));
+  ws["!merges"]=merges;ws["!cols"]=[{wch:24},{wch:14},{wch:16}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Rifornimento_CENTRALE");
+  XLSX.writeFile(wb,`Rifornimento_CENTRALE_NIK_${today()}.xlsx`);
+};
+$("#xr").onclick=xlRef;
+$("#cpRef").onclick=async()=>{
+  const r=rowsRef();if(!r.length){msg("Nessun articolo da rifornire.",1);return}
+  const hdr=Object.keys(r[0]);
+  const tsv=[hdr.join("\t"),...r.map(o=>hdr.map(k=>String(o[k]??"").replace(/\s+/g," ")).join("\t"))].join("\n");
+  try{await navigator.clipboard.writeText(tsv);msg(`Copiate ${fmt(r.length)} righe di missione negli appunti (formato TSV pronto per Excel).`)}
+  catch(e){msg("Impossibile accedere agli appunti: usa Export Excel.",1)}
+};
+$("#pr").onclick=()=>{
+  const r=rowsRef();if(!r.length){msg("Nessun articolo da rifornire.",1);return}
+  const w=window.open("","_blank");if(!w){msg("Popup bloccato.",1);return}
+  w.document.write(`<html><head><title>Rifornimento MAGAZINO CENTRALE</title><style>body{font:12px sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px;text-align:left}</style></head><body><h3>Lista rifornimento MAGAZINO CENTRALE - ${new Date().toLocaleString("it-IT")}</h3><table><tr>${Object.keys(r[0]).map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${r.map(o=>`<tr>${Object.values(o).map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</table></body></html>`);
+  w.document.close();w.print();
+};
+$("#x2").onclick=()=>xl(rows2().map(r=>({"Zona":r.zona,"Coordinata":r.coord,"Articolo":r.art,"Descrizione":r.desc,"Tipo UdC":r.udc,"Flusso":r.flusso,"UdC":r.gia,"Pezzi":r.qta,"Ordini Area (tot. articolo)":r.ord})),"Giacenze","Giacenze_C1_C7");
+$("#x3").onclick=()=>xl(["C7","C1"].flatMap(z=>[...vani(z).values()].map(o=>({"Zona":z,"Scaffale":o.scaf,"Campata":o.camp,"Articoli":o.arts.size,"Ordini attivi":o.hasOrd?"SI":"NO","UdC":o.gia}))),"Vani","Vani_C1_C7");
+
+$("#expState").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({cfg:CFG,state:D},null,2)],{type:"application/json"}));
+  a.download=`backup_centrale_NIK_${today()}.json`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$("#clearPrev").onclick=()=>{D.prev=null;CMP=null;persist();render1();msg("Snapshot delta azzerato.")};
+
+/* ---------- EVENTI ---------- */
+function status(){
+  const f=(t,l)=>{const m=D.meta[t];return`<span><b>${l}:</b> ${m?esc(m.name)+" · "+new Date(m.when).toLocaleString("it-IT")+(m.totReq!==undefined?` (${fmt(m.totReq)} UdC da "${esc(m.colReq)}")`:"")+(m.excl?` · excl. ${fmt(m.excl)} altre aree`:""):"dati demo"}</span>`};
+  $("#status").innerHTML=f("c17","C1 + C7")+f("c3","MAGAZINO CENTRALE (M1/M6C/C3)")+f("ord","Ordini");
+}
+function renderAll(){status();render1();render2();render3()}
+
+const syncC3Thr=v=>{CFG.c3Thr=Math.max(0,Number(v)||0);$("#c3Thr").value=CFG.c3Thr;$("#cfg_c3Thr").value=CFG.c3Thr;saveCfg();CMP=null;render1()};
+$("#c3Thr").oninput=deb(e=>syncC3Thr(e.target.value),150);
+$("#c3ThrMinus").onclick=()=>syncC3Thr(CFG.c3Thr-10);
+$("#c3ThrPlus").onclick=()=>syncC3Thr(CFG.c3Thr+10);
+
+const syncFFCThr=v=>{CFG.ffcThr=Math.max(0,Number(v)||0);$("#ffcThr").value=CFG.ffcThr;$("#cfg_ffcThr").value=CFG.ffcThr;saveCfg();CMP=null;render1()};
+$("#ffcThr").oninput=deb(e=>syncFFCThr(e.target.value),150);
+$("#ffcThrMinus").onclick=()=>syncFFCThr(CFG.ffcThr-10);
+$("#ffcThrPlus").onclick=()=>syncFFCThr(CFG.ffcThr+10);
+
+const syncBrunoThr=v=>{CFG.brunoThr=Math.max(0,Number(v)||0);$("#brunoThr").value=CFG.brunoThr;$("#cfg_brunoThr").value=CFG.brunoThr;saveCfg();CMP=null;render1()};
+$("#brunoThr").oninput=deb(e=>syncBrunoThr(e.target.value),150);
+$("#brunoThrMinus").onclick=()=>syncBrunoThr(CFG.brunoThr-1);
+$("#brunoThrPlus").onclick=()=>syncBrunoThr(CFG.brunoThr+1);
+
+const syncFlowBtns=()=>{
+  const v=$("#f1").value;
+  $("#btnBianco").classList.toggle("primary",v==="BIANCO");
+  $("#btnBruno").classList.toggle("primary",v==="BRUNO");
+};
+const setFlow=v=>{$("#f1").value=($("#f1").value===v?"ALL":v);syncFlowBtns();L1=200;render1()};
+$("#btnBianco").onclick=()=>setFlow("BIANCO");
+$("#btnBruno").onclick=()=>setFlow("BRUNO");
+$("#q1").oninput=deb(()=>{L1=200;render1()});$("#g1").onchange=()=>{L1=200;render1()};$("#f1").onchange=()=>{syncFlowBtns();L1=200;render1()};$("#u1").onchange=()=>{L1=200;render1()};
+$("#q2").oninput=deb(()=>{L2=200;render2()});$("#z2").onchange=()=>{L2=200;render2()};$("#u2").onchange=()=>{L2=200;render2()};
+$("#q3").oninput=deb(render3);$("#fl3").onchange=()=>{$("#detail").hidden=true;render3()};$("#u3").onchange=()=>{$("#detail").hidden=true;render3()};$("#fl2").onchange=()=>{L2=200;render2()};
+$("#h1").onclick=e=>{const t=e.target.closest("th");if(t){setSort(S1,t);render1()}};
+$("#h2").onclick=e=>{const t=e.target.closest("th");if(t){setSort(S2,t);render2()}};
+$("#m1").onclick=()=>{L1+=200;render1()};$("#m2").onclick=()=>{L2+=200;render2()};
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="/"&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName)){
+    e.preventDefault();
+    const active=$(".tab-panel.active")?.id;
+    const target=active==="tab-coord"?"#q2":active==="tab-pl"?"#q3":"#q1";
+    $(target)?.focus();
+  }
+});
+["c3Thr","ffcThr","brunoThr","capC7","capC1","bianco"].forEach(k=>{
+  const e=$("#cfg_"+k);e.value=CFG[k];
+  e.onchange=()=>{
+    if(k==="c3Thr")return syncC3Thr(e.value);
+    if(k==="ffcThr")return syncFFCThr(e.value);
+    if(k==="brunoThr")return syncBrunoThr(e.value);
+    CFG[k]=k==="bianco"?e.value:Math.max(0,+e.value||0);saveCfg();CMP=null;renderAll();
+  };
+});
+$("#reset").onclick=()=>{D={c17:demo17,c3:demo3,ord:demoOrd,meta:{},prev:null,warn:""};CMP=null;persist();renderAll();msg("Dati demo ripristinati.")};
+
+function tab(id){
+  if(id==="tab-c3"){CMP=null;render1();}
+  $$(".tab-btn").forEach(b=>{const a=b.dataset.tab===id;b.classList.toggle("active",a);b.setAttribute("aria-selected",a);b.tabIndex=a?0:-1});
+  $$(".tab-panel").forEach(p=>p.classList.toggle("active",p.id===id));
+}
+$("#tabs").onclick=e=>{const b=e.target.closest(".tab-btn");if(b)tab(b.dataset.tab)};
+
+const setTheme=t=>{document.documentElement.dataset.theme=t;ls.set("nikTheme",t)};
+setTheme(ls.get("nikTheme")||"dark");
+$("#theme").onclick=()=>setTheme(document.documentElement.dataset.theme==="light"?"dark":"light");
+
+(async()=>{
+  const s=await idbGet("state");
+  if(s&&s.c17&&s.c3){D=Object.assign({ord:demoOrd,meta:{},prev:null,warn:""},s);CMP=null}
+  $("#c3Thr").value=CFG.c3Thr;
+  $("#ffcThr").value=CFG.ffcThr;
+  $("#brunoThr").value=CFG.brunoThr;
+  renderAll();
+})();
+</script>
+</body>
+</html>
