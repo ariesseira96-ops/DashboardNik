@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Giacenze, Coordinate (7xx vs C1) e Planimetrie C7 &amp; C1 - NIK</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #273549;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --accent: #38bdf8;
+    --accent-2: #10b981;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --bianco: #3b82f6;
+    --bruno: #f97316;
+  }
+  body.light {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --card-alt: #f8fafc;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --accent-2: #059669;
+  }
+
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
+
+  header {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    padding: 12px 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 800; }
+  .badge-nik { background: var(--accent); color: #0f172a; font-weight: 800; padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; }
+  .manual-pill {
+    font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+  button, .btn-file {
+    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+  }
+  button:hover, .btn-file:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary, .btn-file.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+  button.primary:hover, .btn-file.primary:hover { opacity: 0.9; color: #0f172a; }
+  button.success { background: var(--accent-2); color: #fff; border-color: var(--accent-2); }
+  button.danger-btn { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
+  button.danger-btn:hover { background: rgba(239, 68, 68, 0.12); border-color: var(--danger); }
+  input[type="file"] { display: none; }
+
+  main { max-width: 1760px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 15px; }
+  .kpi .lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+  .kpi .val { font-size: 1.4rem; font-weight: 800; margin-top: 3px; }
+  .kpi .sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+  .pos { color: #10b981; }
+  .neg { color: #ef4444; }
+
+  .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; flex-wrap: wrap; }
+  .tab { padding: 8px 15px; border-radius: 8px; background: transparent; border: 1px solid transparent; color: var(--muted); font-weight: 700; font-size: 0.85rem; }
+  .tab.active { background: var(--card); border-color: var(--border); color: var(--accent); }
+  .panel { display: none; flex-direction: column; gap: 16px; }
+  .panel.active { display: flex; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px; overflow-x: auto; }
+  .card h2 { margin: 0 0 12px 0; font-size: 0.98rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px; height: 310px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--card-alt); font-weight: 700; position: sticky; top: 0; white-space: nowrap; z-index: 5; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.center, th.center { text-align: center; }
+  tr:hover td { background: rgba(56, 189, 248, 0.06); }
+
+  .pill { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block; }
+  .pill.bianco { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
+  .pill.bruno { background: rgba(249, 115, 22, 0.2); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.4); }
+  .pill.spec { background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+
+  input[type="text"], input[type="number"], select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 6px; font-size: 0.84rem;
+  }
+  td input { width: 85px; padding: 4px 6px; text-align: right; }
+  td input.txt { width: 125px; text-align: left; }
+  .group-header td { background: var(--card-alt); font-weight: 700; border-top: 2px solid var(--border); }
+  .coord-tag { display: inline-block; background: var(--bg); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; margin: 2px; font-size: 0.76rem; cursor: pointer; }
+  .coord-tag.z7 { border-color: #38bdf8; color: #38bdf8; }
+  .coord-tag.z7:hover { background: rgba(56, 189, 248, 0.15); }
+  .coord-tag.noz7 { border-color: #10b981; color: #10b981; }
+  .coord-tag.noz7:hover { background: rgba(16, 185, 129, 0.15); }
+
+  .plan-kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px;
+  }
+  .plan-kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 13px;
+  }
+  .plan-kpi .lbl { font-size: 0.7rem; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+  .plan-kpi .val { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+  .plan-kpi .sub { font-size: 0.72rem; color: var(--muted); }
+
+  .legend-bar {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .legend-items { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; }
+  .leg-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(100,116,139,0.4); }
+  .leg-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+  .out-grid-banner {
+    display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.5);
+    color: #fbbf24; border-radius: 9px; padding: 9px 14px; font-size: 0.82rem;
+    align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  body.light .out-grid-banner { color: #92400e; background: #fef3c7; }
+
+  .blueprint-board {
+    background: #0d1424;
+    border: 2px solid #475569;
+    border-radius: 12px;
+    padding: 14px;
+    overflow-x: auto;
+  }
+  body.light .blueprint-board {
+    background: #f8fafc;
+    border-color: #334155;
+  }
+
+  /* =========================================================
+     PLANIMETRIA C7 (198 VANI)
+     ========================================================= */
+  .blueprint-grid {
+    min-width: 1260px;
+    display: grid;
+    grid-template-columns: 3fr 6fr 3fr;
+    gap: 12px;
+  }
+  .corridor-col { display: flex; flex-direction: column; gap: 6px; }
+  .corridor-hdr { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; font-weight: 800; color: var(--muted); padding: 0 3px; }
+  .corridor-unit {
+    border: 2px solid #64748b;
+    background: #0f172a;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  body.light .corridor-unit { border-color: #334155; background: #ffffff; }
+
+  .sl-strip { display: grid; background: #1e293b; }
+  body.light .sl-strip { background: #e2e8f0; }
+  .sl-strip-top { border-bottom: 2px solid #64748b; }
+  .sl-strip-bottom { border-top: 2px solid #64748b; }
+
+  .sl-cell {
+    border-right: 1px solid #64748b;
+    padding: 4px 1px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 82px;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    position: relative;
+  }
+  .sl-cell:last-child { border-right: none; }
+  .sl-cell:hover { transform: scale(1.06); z-index: 20; box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
+  .sl-code-vert {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.3px;
+  }
+
+  .main-row { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #64748b; }
+  .main-row:last-child { border-bottom: none; }
+  .stiva-cell {
+    padding: 4px 7px;
+    border-right: 1px solid #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 29px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    position: relative;
+  }
+  .stiva-cell:last-child { border-right: none; }
+  .stiva-cell:hover { transform: scale(1.025); z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,0.32); }
+
+  /* =========================================================
+     PLANIMETRIA C1 EXACT-MATCH MappaC1.xlsx (360 VANI)
+     ========================================================= */
+  .mappac1-canvas {
+    min-width: 1580px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .top-corridors-grid-c1 {
+    display: grid;
+    grid-template-columns: 26px 1.05fr 2fr 2fr 2fr 2fr 1.08fr 26px;
+    gap: 12px;
+    align-items: end;
+  }
+  .wall-barrier {
+    align-self: stretch;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 2px;
+    user-select: none;
+  }
+  .wall-rete {
+    background: repeating-linear-gradient(45deg, rgba(56, 189, 248, 0.12), rgba(56, 189, 248, 0.12) 6px, rgba(15, 23, 42, 0.55) 6px, rgba(15, 23, 42, 0.55) 12px);
+    border: 2px dashed #38bdf8;
+    color: #38bdf8;
+  }
+  .wall-muro {
+    background: repeating-linear-gradient(-45deg, rgba(148, 163, 184, 0.25), rgba(148, 163, 184, 0.25) 8px, rgba(51, 65, 85, 0.65) 8px, rgba(51, 65, 85, 0.65) 16px);
+    border: 2px solid #94a3b8;
+    color: #cbd5e1;
+  }
+  body.light .wall-muro { color: #334155; border-color: #475569; }
+
+  .main-row-double-c1 { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #475569; }
+  .main-row-double-c1:last-child { border-bottom: none; }
+  .main-row-single-c1 { display: grid; grid-template-columns: 1fr; border-bottom: 1px solid #475569; }
+  .main-row-single-c1:last-child { border-bottom: none; }
+
+  .stiva-cell-c1 {
+    padding: 3.5px 6px;
+    border-right: 1px solid #475569;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 26px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    position: relative;
+  }
+  .stiva-cell-c1:last-child { border-right: none; }
+  .stiva-cell-c1:hover { transform: scale(1.03); z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+
+  .horizontal-aisle-bar {
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    padding: 4px 12px; border-radius: 6px;
+    background: rgba(51, 65, 85, 0.25); border: 1px dashed #475569;
+    color: var(--muted); font-size: 0.68rem; font-weight: 800; letter-spacing: 2.5px;
+    text-transform: uppercase; user-select: none;
+  }
+
+  .bottom-dock-grid-c1 {
+    display: grid;
+    grid-template-columns: 26px 1.25fr 3.6fr 1.65fr 4fr 26px;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .arch-zone-box {
+    border: 2px solid #64748b;
+    border-radius: 8px;
+    background: repeating-linear-gradient(
+      135deg,
+      rgba(56, 189, 248, 0.08),
+      rgba(56, 189, 248, 0.08) 10px,
+      rgba(30, 41, 59, 0.7) 10px,
+      rgba(30, 41, 59, 0.7) 20px
+    );
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-align: center;
+    user-select: none;
+  }
+  body.light .arch-zone-box {
+    background: repeating-linear-gradient(
+      135deg,
+      rgba(2, 132, 199, 0.08),
+      rgba(2, 132, 199, 0.08) 10px,
+      #e2e8f0 10px,
+      #e2e8f0 20px
+    );
+  }
+  .arch-zone-box.ribalte {
+    border-color: #f59e0b;
+    color: #fbbf24;
+    background: repeating-linear-gradient(
+      135deg,
+      rgba(245, 158, 11, 0.1),
+      rgba(245, 158, 11, 0.1) 10px,
+      rgba(30, 41, 59, 0.7) 10px,
+      rgba(30, 41, 59, 0.7) 20px
+    );
+  }
+  body.light .arch-zone-box.ribalte { color: #b45309; }
+
+  .strip-block-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .strip-horizontal-unit {
+    border: 2px solid #64748b;
+    border-radius: 8px;
+    overflow: hidden;
+    display: grid;
+    background: #0f172a;
+    min-height: 112px;
+  }
+  body.light .strip-horizontal-unit { border-color: #334155; background: #ffffff; }
+
+  .v-stiva-cell {
+    border-right: 1px solid #475569;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    position: relative;
+  }
+  .v-stiva-cell:last-child { border-right: none; }
+  .v-stiva-cell:hover { transform: scale(1.05); z-index: 20; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+
+  .v-code-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.2px;
+  }
+
+  .mod-mini-tag {
+    font-size: 7.8px;
+    font-weight: 800;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: rgba(15, 23, 42, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  body.light .mod-mini-tag { background: rgba(255, 255, 255, 0.75); border-color: rgba(15, 23, 42, 0.25); }
+
+  /* Colori Stato Stiva */
+  .stiva-empty { background-color: rgba(16, 185, 129, 0.22) !important; color: #6ee7b7 !important; }
+  body.light .stiva-empty { background-color: #dcfce7 !important; color: #065f46 !important; }
+
+  .stiva-low { background-color: rgba(59, 130, 246, 0.28) !important; color: #93c5fd !important; }
+  body.light .stiva-low { background-color: #dbeafe !important; color: #1e40af !important; }
+
+  .stiva-mid { background-color: rgba(245, 158, 11, 0.28) !important; color: #fcd34d !important; }
+  body.light .stiva-mid { background-color: #fef3c7 !important; color: #92400e !important; }
+
+  .stiva-high { background-color: rgba(249, 115, 22, 0.34) !important; color: #fdba74 !important; }
+  body.light .stiva-high { background-color: #ffedd5 !important; color: #9a3412 !important; }
+
+  .stiva-full { background-color: rgba(239, 68, 68, 0.36) !important; color: #fca5a5 !important; }
+  body.light .stiva-full { background-color: #fee2e2 !important; color: #991b1b !important; }
+
+  .stiva-highlight { outline: 3px solid #38bdf8 !important; z-index: 25; box-shadow: 0 0 18px rgba(56, 189, 248, 0.65) !important; }
+  .stiva-dimmed { opacity: 0.20; }
+
+  #pinOverlay {
+    position: fixed; inset: 0; background: var(--bg); z-index: 9999;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .pin-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px 32px; max-width: 360px; width: 100%; text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+  }
+  .pin-box h2 { margin: 12px 0 6px 0; font-size: 1.25rem; }
+  .pin-box p { margin: 0 0 18px 0; font-size: 0.85rem; color: var(--muted); }
+  .pin-input {
+    width: 100%; text-align: center; font-size: 1.4rem; letter-spacing: 8px;
+    font-weight: 800; padding: 10px; border-radius: 8px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .pin-err { color: var(--danger); font-size: 0.82rem; min-height: 18px; margin-top: 8px; font-weight: 600; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 10000;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px 24px; max-width: 480px; width: 100%;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.55);
+  }
+  .modal-card.wide { max-width: 820px; }
+  .modal-card h3 { margin: 0 0 8px 0; font-size: 1.05rem; }
+  .modal-card p { margin: 0 0 14px 0; font-size: 0.88rem; color: var(--muted); line-height: 1.45; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  .progress-wrap { width: 100%; height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
+  .progress-fill { height: 100%; background: var(--accent-2); transition: width 0.2s; }
+</style>
+</head>
+<body>
+
+<div id="pinOverlay">
+  <div class="pin-box">
+    <span class="badge-nik">NIK</span>
+    <h2>Accesso Riservato</h2>
+    <p>Inserisci il PIN per accedere a Giacenze e Planimetrie C7 &amp; C1</p>
+    <input type="password" id="pinField" class="pin-input" maxlength="8" inputmode="numeric" placeholder="****" autofocus onkeydown="if(event.key==='Enter') checkPin()">
+    <button class="primary" style="width:100%; justify-content:center; padding:10px; font-size:0.95rem;" onclick="checkPin()"><i class="fa-solid fa-lock-open"></i> Entra nella Dashboard</button>
+    <div id="pinErr" class="pin-err"></div>
+  </div>
+</div>
+
+<div id="customModal" class="modal-backdrop">
+  <div class="modal-card">
+    <h3 id="modalTitle">Avviso</h3>
+    <p id="modalMsg"></p>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<!-- Modale Dettaglio & Modifica Singola Stiva (Unificata C7 & C1) -->
+<div id="stivaEditModal" class="modal-backdrop">
+  <div class="modal-card wide">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+      <div>
+        <span id="stivaModalBadge" class="pill bianco" style="margin-bottom:4px;">MODULO STIVA 18M</span>
+        <h3 id="stivaModalTitle" class="mono" style="font-size:1.2rem; margin:2px 0 0 0;">STIVA C7 - 752.014</h3>
+        <div id="stivaModalRulesHint" style="font-size:0.76rem; color:var(--muted); margin-top:3px;"></div>
+      </div>
+      <button onclick="closeStivaModal()" style="padding:4px 9px;">X</button>
+    </div>
+
+    <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem;">
+        <span>Capienza Max Vano (<strong id="stivaCapLabel">220 UdC</strong>):</span>
+        <span id="stivaPctLabel" class="mono" style="font-size:1.15rem; font-weight:800;">91.4%</span>
+      </div>
+      <div class="progress-wrap">
+        <div id="stivaBarFill" class="progress-fill" style="width:91%;"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted);">
+        <span id="stivaStatusLabel">Stato: QUASI PIENA</span>
+        <span id="stivaFreeLabel">Spazio residuo: 19 UdC</span>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:0.84rem;">Articoli / Giacenze a Sistema in questa Stiva:</strong>
+        <button class="primary" onclick="addRowInStiva()" style="padding:4px 9px; font-size:0.76rem;"><i class="fa-solid fa-plus"></i> Aggiungi Articolo in Stiva</button>
+      </div>
+      <div style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Articolo</th>
+              <th>Descrizione</th>
+              <th class="center">Tipo UdC</th>
+              <th class="center">Flusso</th>
+              <th class="num">UdC (Giac.)</th>
+              <th class="num">Pezzi</th>
+              <th class="center">Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="stivaModalRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="modal-actions" style="justify-content:space-between;">
+      <button class="danger-btn" onclick="emptyCurrentStiva()"><i class="fa-solid fa-broom"></i> Svuota Intera Stiva (0%)</button>
+      <button class="primary" onclick="closeStivaModal()"><i class="fa-solid fa-check"></i> Chiudi e Aggiorna Mappa</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modale Tabella Portate UdC C7 -->
+<div id="rulesModal" class="modal-backdrop">
+  <div class="modal-card wide">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+      <h3><i class="fa-solid fa-ruler-combined" style="color:var(--accent);"></i> Tabella Portate Massime per Tipo UdC (Stive C7)</h3>
+      <button onclick="document.getElementById('rulesModal').style.display='none'" style="padding:4px 9px;">X</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Modulo Stiva</th>
+          <th>Locazioni C7</th>
+          <th class="center">L</th>
+          <th class="center">F</th>
+          <th class="center">FC</th>
+          <th class="center">PRO</th>
+          <th class="center">P2</th>
+          <th class="center">P18 / BC</th>
+        </tr>
+      </thead>
+      <tbody class="mono" style="font-weight:700;">
+        <tr>
+          <td style="color:#38bdf8;">STIVA 18M</td>
+          <td style="font-family:inherit; font-weight:400;">752, 753 (campate 002-022)</td>
+          <td class="center">510</td>
+          <td class="center">366</td>
+          <td class="center">220</td>
+          <td class="center">90</td>
+          <td class="center">70</td>
+          <td class="center">42</td>
+        </tr>
+        <tr>
+          <td style="color:#818cf8;">STIVA 13M</td>
+          <td style="font-family:inherit; font-weight:400;">750, 751, 754, 755 (campate 002-022)</td>
+          <td class="center">390</td>
+          <td class="center">234</td>
+          <td class="center">150</td>
+          <td class="center">60</td>
+          <td class="center">50</td>
+          <td class="center">30</td>
+        </tr>
+        <tr>
+          <td style="color:#fbbf24;">SMALL LOCATIONS</td>
+          <td style="font-family:inherit; font-weight:400;">744-749 (001-008) e 750-755 (023-030)</td>
+          <td class="center">48</td>
+          <td class="center">42</td>
+          <td class="center">18</td>
+          <td class="center">12</td>
+          <td class="center">10</td>
+          <td class="center">12 (P18) / 10 (BC)</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="modal-actions">
+      <button class="primary" onclick="document.getElementById('rulesModal').style.display='none'">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modale Tabella Portate UdC C1 (da C1UDC.xlsx) -->
+<div id="rulesModalC1" class="modal-backdrop">
+  <div class="modal-card wide" style="max-width:940px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+      <h3><i class="fa-solid fa-ruler-combined" style="color:var(--accent);"></i> Tabella Portate Massime per Tipo UdC — Zona C1 (C1UDC.xlsx)</h3>
+      <button onclick="document.getElementById('rulesModalC1').style.display='none'" style="padding:4px 9px;">X</button>
+    </div>
+    <div style="max-height:460px; overflow-y:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Gruppo / Modulo</th>
+            <th>Portate Massime per Tipo UdC</th>
+            <th>Ubicazioni C1 Assegnate</th>
+          </tr>
+        </thead>
+        <tbody style="font-size:0.8rem;">
+          <tr>
+            <td><strong style="color:#38bdf8;">STD (C128 / C128F / P C1)</strong><br><span style="color:var(--muted); font-size:0.74rem;">Corsie Standard</span></td>
+            <td class="mono"><strong>L:</strong> 128 &nbsp;|&nbsp; <strong>F:</strong> 64 &nbsp;|&nbsp; <strong>FC:</strong> 58 &nbsp;|&nbsp; <strong>C:</strong> 58<br><strong>FS2, FS18, PFS2:</strong> 17 &nbsp;|&nbsp; <strong>P1:</strong> 27 &nbsp;|&nbsp; <strong>P18, P2:</strong> 19</td>
+            <td class="mono">C1.016.050–083, C1.017.050–083, C1.018.050–083, C1.019.043, C1.019.048, C1.019.050–083, C1.020.050–083, C1.021.050–083, C1.022.050–055, C1.022.057–083, C1.023.050–055, C1.023.057–075, C1.023.078–083, C1.024.050–083, C1.025.050–066, C1.025.068–078, C1.025.081–084</td>
+          </tr>
+          <tr>
+            <td><strong style="color:#c084fc;">EXT (EXTBSB / C404FC)</strong><br><span style="color:var(--muted); font-size:0.74rem;">Strip Inferiore Destra</span></td>
+            <td class="mono"><strong>L:</strong> 504 &nbsp;|&nbsp; <strong>F:</strong> 342 &nbsp;|&nbsp; <strong>FC:</strong> 160<br><strong>FS2, PFS2:</strong> 31 &nbsp;|&nbsp; <strong>P2, P18, PP2, M6:</strong> 41 &nbsp;|&nbsp; <strong>P1:</strong> 43</td>
+            <td class="mono">C1.025.040 – C1.025.049 (10 vani orizzontali)</td>
+          </tr>
+          <tr>
+            <td><strong style="color:#34d399;">C116 (C116 / C116F)</strong><br><span style="color:var(--muted); font-size:0.74rem;">Altezza Ridotta 116</span></td>
+            <td class="mono"><strong>L:</strong> 116 &nbsp;|&nbsp; <strong>F:</strong> 58 &nbsp;|&nbsp; <strong>FC:</strong> 52 &nbsp;|&nbsp; <strong>C:</strong> 58<br><strong>FS2, FS18, PFS2:</strong> 17 &nbsp;|&nbsp; <strong>P1:</strong> 27 &nbsp;|&nbsp; <strong>P18, P2:</strong> 19</td>
+            <td class="mono">C1.019.041, C1.019.042, C1.019.044, C1.019.045, C1.019.046, C1.019.047, C1.019.049, C1.023.076, C1.023.077, C1.025.079, C1.025.080</td>
+          </tr>
+          <tr>
+            <td><strong style="color:#f472b6;">C112 (Vani Speciali)</strong><br><span style="color:var(--muted); font-size:0.74rem;">Portata 112 / 60</span></td>
+            <td class="mono"><strong>L:</strong> 112 &nbsp;|&nbsp; <strong>FC:</strong> 60 &nbsp;|&nbsp; <strong>F:</strong> 64 &nbsp;|&nbsp; <strong>C:</strong> 58<br><strong>FS2, FS18, PFS2:</strong> 17 &nbsp;|&nbsp; <strong>P1:</strong> 27 &nbsp;|&nbsp; <strong>P18, P2:</strong> 19</td>
+            <td class="mono">C1.022.056, C1.023.056, C1.025.067</td>
+          </tr>
+          <tr>
+            <td><strong style="color:#fbbf24;">P C1 T (Testata Extra)</strong><br><span style="color:var(--muted); font-size:0.74rem;">Riferimento C1UDC</span></td>
+            <td class="mono"><strong>P18, P2:</strong> 32</td>
+            <td class="mono">C1.019.040 (fuori dai 360 vani della griglia MappaC1)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="modal-actions">
+      <button class="primary" onclick="document.getElementById('rulesModalC1').style.display='none'">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <span class="badge-nik">NIK</span>
+    <h1>Giacenze e Coordinate (7xx vs C1) + Planimetrie Stive C7 &amp; C1</h1>
+    <span id="manualSourceBadge" class="manual-pill">Caricamento Manuale Excel / CSV</span>
+  </div>
+  <div class="toolbar">
+    <label class="btn-file primary" title="Seleziona e carica manualmente un file Excel (.xlsx, .xls) o CSV">
+      <i class="fa-solid fa-folder-open"></i> Carica Excel / CSV
+      <input type="file" id="excelInput" accept=".xlsx,.xls,.csv">
+    </label>
+    <button onclick="addNewRow()"><i class="fa-solid fa-plus"></i> Aggiungi Riga</button>
+    <button onclick="connectAutoSave()" id="btnAutoSave" title="Collega salvataggio automatico JSON su disco"><i class="fa-solid fa-floppy-disk"></i> Auto-Save JSON</button>
+    <button onclick="exportExcel()" class="success"><i class="fa-solid fa-file-excel"></i> Esporta Excel Completo</button>
+    <button onclick="exportJSON()"><i class="fa-solid fa-download"></i> Salva JSON</button>
+    <label class="btn-file">
+      <i class="fa-solid fa-upload"></i> Carica JSON
+      <input type="file" id="jsonInput" accept=".json">
+    </label>
+    <button onclick="askResetDefault()"><i class="fa-solid fa-arrow-rotate-left"></i> Ripristina</button>
+    <button onclick="toggleTheme()"><i class="fa-solid fa-circle-half-stroke"></i> Tema</button>
+  </div>
+</header>
+
+<main>
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('tab-bianco-bruno', this)">1. Bianco vs Bruno e Grafici (7xx vs C1)</button>
+    <button class="tab" onclick="switchTab('tab-planimetria-c7', this)">2. Planimetria Stive C7 (198 Vani - Live)</button>
+    <button class="tab" onclick="switchTab('tab-planimetria-c1', this)">3. Planimetria Stive C1 (360 Vani - Live)</button>
+    <button class="tab" onclick="switchTab('tab-pivot-art', this)">4. Pivot Articoli Raggruppati e Coordinate</button>
+    <button class="tab" onclick="switchTab('tab-editor', this)">5. Tabella Modificabile (Tutte le Righe)</button>
+  </div>
+
+  <!-- TAB 1: BIANCO VS BRUNO -->
+  <div id="tab-bianco-bruno" class="panel active">
+    <div class="card">
+      <h2>Riepilogo Bianco vs Bruno (C, F, FC, L = BIANCO | FS2 + Resto = BRUNO)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Flusso</th>
+            <th>Tipi UdC Inclusi</th>
+            <th class="num">C7</th>
+            <th class="num">C1</th>
+            <th class="num">Diff. UdC (Max - Min)</th>
+            <th class="num">Somma UdC</th>
+            <th class="num">Q.ta C7</th>
+            <th class="num">Q.ta C1</th>
+            <th class="num">Diff. Q.ta (Max - Min)</th>
+            <th class="num">Q.ta Totale</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyBiancoBruno"></tbody>
+      </table>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-box"><canvas id="chartUdC"></canvas></div>
+      <div class="chart-box"><canvas id="chartDiffUdC"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>Dettaglio Completo per Tipo UdC (7xx vs C1)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th class="center">Tipo UdC</th>
+            <th class="center">Flusso</th>
+            <th class="num">C7</th>
+            <th class="num">C1</th>
+            <th class="num">Diff. UdC (Max - Min)</th>
+            <th class="num">Somma UdC</th>
+            <th class="num">Q.ta C7</th>
+            <th class="num">Q.ta C1</th>
+            <th class="num">Diff. Q.ta (Max - Min)</th>
+            <th class="num">Q.ta Totale</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyTipoUdc"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: PLANIMETRIA STIVE C7 (198 VANI) -->
+  <div id="tab-planimetria-c7" class="panel">
+    <div class="plan-kpi-strip" id="planKpiStrip"></div>
+
+    <div class="legend-bar">
+      <div class="legend-items">
+        <span style="font-size:0.72rem; color:var(--muted); text-transform:uppercase;">Stato Stiva C7:</span>
+        <span class="leg-pill stiva-empty"><span class="leg-dot" style="background:#10b981;"></span> Vuota (0%)</span>
+        <span class="leg-pill stiva-low"><span class="leg-dot" style="background:#3b82f6;"></span> 1% - 49%</span>
+        <span class="leg-pill stiva-mid"><span class="leg-dot" style="background:#f59e0b;"></span> 50% - 84%</span>
+        <span class="leg-pill stiva-high"><span class="leg-dot" style="background:#f97316;"></span> 85% - 99%</span>
+        <span class="leg-pill stiva-full"><span class="leg-dot" style="background:#ef4444;"></span> Piena (&gt;=100%)</span>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <input type="text" id="searchStiva" oninput="renderPlanimetria()" placeholder="Cerca stiva (es. 752.014, 755, PRO, ELN)..." style="width:225px;">
+        <select id="filterFlussoC7" onchange="renderPlanimetria()" title="Filtra UdC per Flusso Bianco o Bruno">
+          <option value="ALL">Tutti i Flussi (Bianco + Bruno)</option>
+          <option value="BIANCO">Solo BIANCO (C, F, FC, L)</option>
+          <option value="BRUNO">Solo BRUNO (FS2 + Resto)</option>
+        </select>
+        <select id="filterStivaState" onchange="renderPlanimetria()">
+          <option value="ALL">Tutte le Stive C7 (198)</option>
+          <option value="EMPTY">Solo Vuote (0%)</option>
+          <option value="OCCUPIED">Solo Occupate (&gt;0%)</option>
+          <option value="PARTIAL">Solo Parziali (1%-99%)</option>
+          <option value="FULL">Solo Piene (&gt;=100%)</option>
+        </select>
+        <button onclick="document.getElementById('rulesModal').style.display='flex'"><i class="fa-solid fa-ruler-combined"></i> Tabella Portate UdC</button>
+      </div>
+    </div>
+
+    <div class="blueprint-board">
+      <div class="blueprint-grid" id="blueprintGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span id="tblC7Title">Registro Analitico Singole Stive C7 (Sincronizzato con Tabella Giacenze)</span>
+        <div style="display:flex; gap:6px;">
+          <button id="btnTblOcc" class="primary" onclick="setPlanTableFilter('OCCUPIED')" style="padding:4px 10px; font-size:0.78rem;">Occupate</button>
+          <button id="btnTblEmp" onclick="setPlanTableFilter('EMPTY')" style="padding:4px 10px; font-size:0.78rem;">Vuote (0%)</button>
+          <button id="btnTblAll" onclick="setPlanTableFilter('ALL')" style="padding:4px 10px; font-size:0.78rem;">Tutte (198)</button>
+        </div>
+      </h2>
+      <div style="max-height:360px; overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Stiva C7</th>
+              <th>Modulo</th>
+              <th class="center">Flusso</th>
+              <th class="center">Tipo UdC</th>
+              <th class="num">UdC a Sistema</th>
+              <th class="num">Capienza Max</th>
+              <th class="center">Riempimento %</th>
+              <th>Articoli Presenti</th>
+              <th class="center">Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPlanStive"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PLANIMETRIA STIVE C1 (360 VANI • LAYOUT MappaC1.xlsx) -->
+  <div id="tab-planimetria-c1" class="panel">
+    <div class="plan-kpi-strip" id="planKpiStripC1"></div>
+
+    <!-- Banner eventuali record C1 fuori dai 360 vani della griglia -->
+    <div class="out-grid-banner" id="outGridBannerC1"></div>
+
+    <div class="legend-bar">
+      <div class="legend-items">
+        <span style="font-size:0.72rem; color:var(--muted); text-transform:uppercase;">Stato Stiva C1:</span>
+        <span class="leg-pill stiva-empty"><span class="leg-dot" style="background:#10b981;"></span> Vuota (0%)</span>
+        <span class="leg-pill stiva-low"><span class="leg-dot" style="background:#3b82f6;"></span> 1% - 49%</span>
+        <span class="leg-pill stiva-mid"><span class="leg-dot" style="background:#f59e0b;"></span> 50% - 84%</span>
+        <span class="leg-pill stiva-high"><span class="leg-dot" style="background:#f97316;"></span> 85% - 99%</span>
+        <span class="leg-pill stiva-full"><span class="leg-dot" style="background:#ef4444;"></span> Piena (&gt;=100%)</span>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <input type="text" id="searchStivaC1" oninput="renderPlanimetriaC1()" placeholder="Cerca stiva C1 (es. 025.042, 019.045, C116, EXT, SAM)..." style="width:255px;">
+        <select id="filterFlussoC1" onchange="renderPlanimetriaC1()" title="Filtra UdC C1 per Flusso Bianco o Bruno">
+          <option value="ALL">Tutti i Flussi (Bianco + Bruno)</option>
+          <option value="BIANCO">Solo BIANCO (C, F, FC, L)</option>
+          <option value="BRUNO">Solo BRUNO (FS2 + Resto)</option>
+        </select>
+        <select id="filterStivaStateC1" onchange="renderPlanimetriaC1()">
+          <option value="ALL">Tutte le Stive C1 (360)</option>
+          <option value="EMPTY">Solo Vuote (0%)</option>
+          <option value="OCCUPIED">Solo Occupate (&gt;0%)</option>
+          <option value="PARTIAL">Solo Parziali (1%-99%)</option>
+          <option value="FULL">Solo Piene (&gt;=100%)</option>
+        </select>
+        <button onclick="document.getElementById('rulesModalC1').style.display='flex'"><i class="fa-solid fa-ruler-combined"></i> Tabella Portate UdC C1</button>
+      </div>
+    </div>
+
+    <div class="blueprint-board">
+      <div class="mappac1-canvas" id="mappac1Canvas"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span id="tblC1Title">Registro Analitico Singole Stive C1 (360 Vani • Sincronizzato con Tabella Giacenze)</span>
+        <div style="display:flex; gap:6px;">
+          <button id="btnTblC1Occ" class="primary" onclick="setPlanTableFilterC1('OCCUPIED')" style="padding:4px 10px; font-size:0.78rem;">Occupate</button>
+          <button id="btnTblC1Emp" onclick="setPlanTableFilterC1('EMPTY')" style="padding:4px 10px; font-size:0.78rem;">Vuote (0%)</button>
+          <button id="btnTblC1All" onclick="setPlanTableFilterC1('ALL')" style="padding:4px 10px; font-size:0.78rem;">Tutte (360)</button>
+        </div>
+      </h2>
+      <div style="max-height:380px; overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Stiva C1</th>
+              <th>Posizione Mappa</th>
+              <th>Modulo Vano</th>
+              <th class="center">Flusso</th>
+              <th class="center">Tipo UdC</th>
+              <th class="num">UdC a Sistema</th>
+              <th class="num">Capienza Max</th>
+              <th class="center">Riempimento %</th>
+              <th>Articoli Presenti</th>
+              <th class="center">Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPlanStiveC1"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: PIVOT ARTICOLI RAGGRUPPATI -->
+  <div id="tab-pivot-art" class="panel">
+    <div class="card">
+      <h2>Pivot Articoli Raggruppati (Clicca su una coordinata 7xx per Planimetria C7 o 016–025 per Planimetria C1)</h2>
+      <div class="filter-bar">
+        <input type="text" id="searchPivot" placeholder="Cerca articolo, descrizione o coordinata..." oninput="renderAll()" style="min-width:260px;">
+        <select id="filterFlussoPivot" onchange="renderAll()">
+          <option value="ALL">Tutti i Flussi (Bianco + Bruno)</option>
+          <option value="BIANCO">Solo BIANCO (C, F, FC, L)</option>
+          <option value="BRUNO">Solo BRUNO (FS2 + resto)</option>
+        </select>
+        <select id="filterZonePivot" onchange="renderAll()">
+          <option value="ALL">Tutte le Zone</option>
+          <option value="BOTH">Presenti in Entrambe (7xx + C1)</option>
+          <option value="ONLY7">Solo C7</option>
+          <option value="NO7">Solo C1</option>
+        </select>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Articolo</th>
+            <th>Descrizione</th>
+            <th class="center">Flusso</th>
+            <th class="center">Tipi UdC</th>
+            <th class="num">C7</th>
+            <th class="num">C1</th>
+            <th class="num">Diff. UdC (Max - Min)</th>
+            <th class="num">Somma UdC</th>
+            <th class="num">Q.ta Totale</th>
+            <th>Coordinate (Scaffale-Campata | UdC | Pz)</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyPivotArt"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 5: TABELLA MODIFICABILE -->
+  <div id="tab-editor" class="panel">
+    <div class="card">
+      <h2>
+        <span>Modifica Diretta Righe Giacenze (Aggiornamento Automatico Pivot, Grafici e Planimetrie C7 &amp; C1)</span>
+        <span style="font-size:0.8rem; color:var(--muted);">Visualizzazione integrale</span>
+      </h2>
+      <div class="filter-bar">
+        <input type="text" id="searchEditor" placeholder="Filtra per articolo, scaffale, Tipo UdC..." oninput="renderEditor()" style="min-width:260px;">
+        <select id="filterZoneEditor" onchange="renderEditor()">
+          <option value="ALL">Tutte le Coordinate</option>
+          <option value="Z7">Solo C7 (7xx)</option>
+          <option value="NO7">Solo C1</option>
+        </select>
+        <span id="editorCount" style="font-size:0.82rem; color:var(--muted); font-weight:600;"></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Articolo</th>
+            <th>Descrizione</th>
+            <th class="center">Tipo UdC</th>
+            <th class="center">Flusso</th>
+            <th class="center">Scaffale</th>
+            <th class="center">Campata</th>
+            <th class="num">Quantita</th>
+            <th class="num">Nr. Giacenze (UdC)</th>
+            <th class="center">Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyEditor"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+const BASE_RECORDS = [
+  {"art": "ELNEKFP1230", "desc": "Forno PizzaGrey 430C, Dig.,PALA INCLUSA", "udc": "PRO", "scaf": "755", "camp": "017", "qta": 960, "gia": 60},
+  {"art": "MOUMO20MGBL", "desc": "micro 800W 20lt c/grill", "udc": "PRO", "scaf": "755", "camp": "012", "qta": 1336, "gia": 56},
+  {"art": "ELNSDLE11NSM1WE0", "desc": "Frigo Tav. Senza Cella E 88 Lt 48x85", "udc": "L", "scaf": "750", "camp": "005", "qta": 356, "gia": 356},
+  {"art": "BOHSMS4ENI06E", "desc": "Lvst. B 13c ExtraSpace 3cst 85x60x60 INX", "udc": "L", "scaf": "019", "camp": "041", "qta": 116, "gia": 116},
+  {"art": "JHOTRIOA9622OCEANA", "desc": "SET 3 TROLLEY PIC MED GR RIGIDO OCEAN", "udc": "P2", "scaf": "025", "camp": "047", "qta": 574, "gia": 41}
+];
+const DEFAULT_DATA = Array.from({ length: 10 }, (_, i) => ({ ...BASE_RECORDS[i % BASE_RECORDS.length] }));
+
+const STORAGE_KEY = "nik_giacenze_planimetria_c7_v5";
+const ACCESS_PIN = "2011";
+let rows = [];
+let chartUdCInstance = null;
+let chartDiffInstance = null;
+let autoSaveHandle = null;
+let planTableFilter = "OCCUPIED";
+let planTableFilterC1 = "OCCUPIED";
+let activeStivaKey = null;
+let activeStivaZoneGroup = "C7"; // "C7" oppure "C1"
+
+// ============================================================================
+// 1. CONFIGURAZIONE PORTATE & LAYOUT PLANIMETRIA C7 (198 VANI)
+// ============================================================================
+const CAPACITY_TABLE = {
+  "18M":   { L: 510, F: 366, FC: 220, PRO: 90, P2: 70, P18: 42, BC: 42, DEFAULT: 70 },
+  "13M":   { L: 390, F: 234, FC: 150, PRO: 60, P2: 50, P18: 30, BC: 30, DEFAULT: 50 },
+  "SMALL": { L: 48,  F: 42,  FC: 18,  PRO: 12, P2: 10, P18: 12, BC: 10, DEFAULT: 18 }
+};
+
+function getStivaZoneType(scaf, campNum) {
+  const s = String(scaf).padStart(3, "0");
+  const c = Number(campNum);
+  if (["744", "745", "746", "747", "748", "749"].includes(s)) return "SMALL";
+  if (c >= 23) return "SMALL";
+  if (["752", "753"].includes(s)) return "18M";
+  return "13M";
+}
+
+function getMaxCapacity(scaf, campNum, udcType) {
+  const zone = getStivaZoneType(scaf, campNum);
+  const u = String(udcType || "DEFAULT").toUpperCase().trim();
+  const rules = CAPACITY_TABLE[zone];
+  return rules[u] || rules.DEFAULT;
+}
+
+const BLOCKS_LAYOUT = [
+  {
+    id: "BLK_LEFT",
+    title: "CORSIA 750 / 751 (STIVA 13M)",
+    topStrip: ["750.023", "750.024", "750.025", "750.026", "750.027", "751.027", "751.026", "751.025", "751.024", "751.023"],
+    leftScaf: "750",
+    rightScaf: "751",
+    bottomStrip: ["749.005", "749.004", "749.003", "749.002", "749.001", "748.001", "748.002", "748.003", "748.004", "748.005"]
+  },
+  {
+    id: "BLK_CENTER",
+    title: "CORSIA CENTRALE 752 / 753 (STIVA 18M)",
+    topStrip: [
+      "752.023", "752.024", "752.025", "752.026", "752.027", "752.028", "752.029", "752.030",
+      "753.030", "753.029", "753.028", "753.027", "753.026", "753.025", "753.024", "753.023"
+    ],
+    leftScaf: "752",
+    rightScaf: "753",
+    bottomStrip: [
+      "747.008", "747.007", "747.006", "747.005", "747.004", "747.003", "747.002", "747.001",
+      "746.001", "746.002", "746.003", "746.004", "746.005", "746.006", "746.007", "746.008"
+    ]
+  },
+  {
+    id: "BLK_RIGHT",
+    title: "CORSIA 754 / 755 (STIVA 13M)",
+    topStrip: ["754.023", "754.024", "754.025", "754.026", "754.027", "755.027", "755.026", "755.025", "755.024", "755.023"],
+    leftScaf: "754",
+    rightScaf: "755",
+    bottomStrip: ["745.005", "745.004", "745.003", "745.002", "745.001", "744.001", "744.002", "744.003", "744.004", "744.005"]
+  }
+];
+
+const ALL_STIVE_KEYS = (() => {
+  const keys = [];
+  BLOCKS_LAYOUT.forEach(blk => {
+    blk.topStrip.forEach(k => keys.push(k));
+    for (let c = 22; c >= 2; c--) {
+      const cStr = String(c).padStart(3, "0");
+      keys.push(`${blk.leftScaf}.${cStr}`);
+      keys.push(`${blk.rightScaf}.${cStr}`);
+    }
+    blk.bottomStrip.forEach(k => keys.push(k));
+  });
+  return keys;
+})();
+
+// ============================================================================
+// 2. CONFIGURAZIONE PORTATE (C1UDC.xlsx) & LAYOUT EXACT-MATCH C1 (360 VANI)
+// ============================================================================
+const C1_CAPACITY_TABLE = {
+  EXT:  { L: 504, F: 342, FC: 160, FS2: 31, PFS2: 31, P2: 41, P18: 41, PP2: 41, PP18: 41, M6: 41, P1: 43, DEFAULT: 41 },
+  C116: { L: 116, F: 58,  FC: 52,  C: 58,  FS2: 17, FS18: 17, PFS2: 17, P1: 27, P18: 19, P2: 19, PP18: 19, PP2: 19, DEFAULT: 58 },
+  C112: { L: 112, FC: 60, F: 64,   C: 58,  FS2: 17, FS18: 17, PFS2: 17, P1: 27, P18: 19, P2: 19, PP18: 19, PP2: 19, DEFAULT: 60 },
+  STD:  { L: 128, C: 58,  F: 64,   FC: 58, FS2: 17, FS18: 17, PFS2: 17, P1: 27, P18: 19, P2: 19, PP18: 19, PP2: 19, DEFAULT: 58 }
+};
+
+const C116_SET = new Set([
+  "019.041", "019.042", "019.044", "019.045", "019.046", "019.047", "019.049",
+  "023.076", "023.077", "025.079", "025.080"
+]);
+
+const C112_SET = new Set([
+  "022.056", "023.056", "025.067"
+]);
+
+function getC1ZoneType(scaf, campNum) {
+  const s = String(scaf).padStart(3, "0");
+  const c = Number(campNum);
+  const key = `${s}.${String(c).padStart(3, "0")}`;
+  if (s === "025" && c >= 40 && c <= 49) return "EXT";
+  if (C116_SET.has(key)) return "C116";
+  if (C112_SET.has(key)) return "C112";
+  return "STD";
+}
+
+function getC1MaxCapacity(scaf, campNum, udcType) {
+  const zone = getC1ZoneType(scaf, campNum);
+  const u = String(udcType || "DEFAULT").toUpperCase().trim();
+  const rules = C1_CAPACITY_TABLE[zone];
+  return rules[u] || rules.DEFAULT;
+}
+
+function getC1VanoMeta(zone) {
+  if (zone === "EXT") {
+    return {
+      code: "EXTBSB / C404FC",
+      shortTag: "EXT",
+      defaultUdc: "P2",
+      hint: "L=504, F=342, FC=160, FS2/PFS2=31, P2/P18/PP2/M6=41, P1=43"
+    };
+  }
+  if (zone === "C116") {
+    return {
+      code: "C116 / C116F",
+      shortTag: "C116",
+      defaultUdc: "L",
+      hint: "L=116, F=58, FC=52, C=58, FS2/FS18/PFS2=17, P1=27, P18/P2=19"
+    };
+  }
+  if (zone === "C112") {
+    return {
+      code: "C112",
+      shortTag: "C112",
+      defaultUdc: "L",
+      hint: "L=112, FC=60, F=64, C=58, FS2/FS18/PFS2=17, P1=27, P18/P2=19"
+    };
+  }
+  return {
+    code: "STD (C128 / P C1)",
+    shortTag: "",
+    defaultUdc: "L",
+    hint: "L=128, F=64, FC=58, C=58, FS2/FS18/PFS2=17, P1=27, P18/P2=19"
+  };
+}
+
+const BOTTOM_LEFT_STRIP_C1 = [
+  "019.041", "019.042", "019.043", "019.044", "019.045", "019.046", "019.047", "019.048", "019.049"
+];
+
+const BOTTOM_RIGHT_STRIP_C1 = [
+  "025.040", "025.041", "025.042", "025.043", "025.044", "025.045", "025.046", "025.047", "025.048", "025.049"
+];
+
+const ALL_C1_STIVE_KEYS = (() => {
+  const keys = [];
+  for (let c = 83; c >= 50; c--) keys.push(`016.${String(c).padStart(3, "0")}`);
+  for (let c = 83; c >= 50; c--) {
+    const cs = String(c).padStart(3, "0");
+    keys.push(`017.${cs}`, `018.${cs}`);
+  }
+  for (let c = 83; c >= 50; c--) {
+    const cs = String(c).padStart(3, "0");
+    keys.push(`019.${cs}`, `020.${cs}`);
+  }
+  for (let c = 83; c >= 50; c--) {
+    const cs = String(c).padStart(3, "0");
+    keys.push(`021.${cs}`, `022.${cs}`);
+  }
+  for (let c = 83; c >= 50; c--) {
+    const cs = String(c).padStart(3, "0");
+    keys.push(`023.${cs}`, `024.${cs}`);
+  }
+  for (let c = 84; c >= 50; c--) keys.push(`025.${String(c).padStart(3, "0")}`);
+  BOTTOM_LEFT_STRIP_C1.forEach(k => keys.push(k));
+  BOTTOM_RIGHT_STRIP_C1.forEach(k => keys.push(k));
+  return keys;
+})();
+
+const ALL_C1_SET = new Set(ALL_C1_STIVE_KEYS);
+
+function getCorridorPositionLabelC1(key) {
+  const [scaf, camp] = key.split(".");
+  const c = Number(camp);
+  if (scaf === "019" && c >= 41 && c <= 49) return "Strip Bassa Sinistra (019.041–049)";
+  if (scaf === "025" && c >= 40 && c <= 49) return "Strip Bassa Destra (025.040–049)";
+  if (scaf === "016") return "Colonna 1 • Lato Rete";
+  if (scaf === "025") return "Colonna 6 • Lato Muro";
+  if (["017", "018"].includes(scaf)) return "Coppia 017 / 018";
+  if (["019", "020"].includes(scaf)) return "Coppia 019 / 020";
+  if (["021", "022"].includes(scaf)) return "Coppia 021 / 022";
+  if (["023", "024"].includes(scaf)) return "Coppia 023 / 024";
+  return "Zona C1";
+}
+
+// ============================================================================
+// 3. MOTORE DI CALCOLO MAPPE STIVE C7 & C1 (CON SUPPORTO FILTRO BIANCO/BRUNO)
+// ============================================================================
+function computeC7StiveMap(flowFilter = "ALL") {
+  const map = {};
+  rows.forEach((r, idx) => {
+    const s = String(r.scaf || "").trim().padStart(3, "0");
+    const c = String(r.camp || "").trim().padStart(3, "0");
+    if (!s.startsWith("7")) return;
+    const fl = classifyFlow(r.udc);
+    if (flowFilter !== "ALL" && fl !== flowFilter) return;
+
+    const key = `${s}.${c}`;
+    if (!map[key]) {
+      map[key] = { udcCount: 0, qtaTot: 0, udcTypes: {}, flowSet: new Set(), items: [] };
+    }
+    const gia = Number(r.gia) || 0;
+    const qta = Number(r.qta) || 0;
+    const uType = String(r.udc || "L").trim().toUpperCase();
+    map[key].udcCount += gia;
+    map[key].qtaTot += qta;
+    map[key].udcTypes[uType] = (map[key].udcTypes[uType] || 0) + gia;
+    map[key].flowSet.add(fl);
+    map[key].items.push({ idx, art: r.art, desc: r.desc, udc: uType, fl, gia, qta });
+  });
+  return map;
+}
+
+function getStivaMetrics(key, stiveMap) {
+  const [scaf, camp] = key.split(".");
+  const zone = getStivaZoneType(scaf, Number(camp));
+  const data = stiveMap[key];
+  const udcCount = data ? data.udcCount : 0;
+
+  let primaryUdc = zone === "SMALL" ? "P2" : "L";
+  if (data && Object.keys(data.udcTypes).length > 0) {
+    primaryUdc = Object.entries(data.udcTypes).sort((a, b) => b[1] - a[1])[0][0];
+  }
+
+  const maxCap = getMaxCapacity(scaf, Number(camp), primaryUdc);
+  const rawPct = udcCount === 0 ? 0 : (udcCount / maxCap) * 100;
+  const pctExact = udcCount === 0 ? 0 : (Number.isInteger(rawPct) ? rawPct : Number(rawPct.toFixed(1)));
+
+  let stateClass = "stiva-empty";
+  let statusBadge = "VUOTA";
+  if (udcCount > 0) {
+    if (pctExact >= 100) { stateClass = "stiva-full"; statusBadge = "PIENA"; }
+    else if (pctExact >= 85) { stateClass = "stiva-high"; statusBadge = "QUASI PIENA"; }
+    else if (pctExact >= 50) { stateClass = "stiva-mid"; statusBadge = "PARZIALE"; }
+    else { stateClass = "stiva-low"; statusBadge = "BASSA"; }
+  }
+
+  return {
+    key,
+    fullCode: `C7.${key}`,
+    scaf,
+    camp,
+    zone,
+    udcType: primaryUdc,
+    udcCount,
+    qtaTot: data ? data.qtaTot : 0,
+    flows: data ? Array.from(data.flowSet) : [],
+    maxCap,
+    pctExact,
+    stateClass,
+    statusBadge,
+    items: data ? data.items : []
+  };
+}
+
+function computeC1StiveMap(flowFilter = "ALL") {
+  const map = {};
+  const outOfGrid = [];
+  rows.forEach((r, idx) => {
+    const s = String(r.scaf || "").trim().padStart(3, "0");
+    const c = String(r.camp || "").trim().padStart(3, "0");
+    if (s.startsWith("7")) return;
+    const fl = classifyFlow(r.udc);
+    if (flowFilter !== "ALL" && fl !== flowFilter) return;
+
+    const key = `${s}.${c}`;
+    if (!ALL_C1_SET.has(key)) {
+      outOfGrid.push({ idx, key, art: r.art, gia: r.gia, fl });
+    }
+    if (!map[key]) {
+      map[key] = { udcCount: 0, qtaTot: 0, udcTypes: {}, flowSet: new Set(), items: [] };
+    }
+    const gia = Number(r.gia) || 0;
+    const qta = Number(r.qta) || 0;
+    const uType = String(r.udc || "L").trim().toUpperCase();
+    map[key].udcCount += gia;
+    map[key].qtaTot += qta;
+    map[key].udcTypes[uType] = (map[key].udcTypes[uType] || 0) + gia;
+    map[key].flowSet.add(fl);
+    map[key].items.push({ idx, art: r.art, desc: r.desc, udc: uType, fl, gia, qta });
+  });
+  return { map, outOfGrid };
+}
+
+function getC1StivaMetrics(key, stiveMap) {
+  const [scaf, camp] = key.split(".");
+  const campNum = Number(camp);
+  const zone = getC1ZoneType(scaf, campNum);
+  const meta = getC1VanoMeta(zone);
+  const data = stiveMap[key];
+  const udcCount = data ? data.udcCount : 0;
+
+  let primaryUdc = meta.defaultUdc;
+  if (data && Object.keys(data.udcTypes).length > 0) {
+    primaryUdc = Object.entries(data.udcTypes).sort((a, b) => b[1] - a[1])[0][0];
+  }
+
+  const maxCap = getC1MaxCapacity(scaf, campNum, primaryUdc);
+  const rawPct = udcCount === 0 ? 0 : (udcCount / maxCap) * 100;
+  const pctExact = udcCount === 0 ? 0 : (Number.isInteger(rawPct) ? rawPct : Number(rawPct.toFixed(1)));
+
+  let stateClass = "stiva-empty";
+  let statusBadge = "VUOTA";
+  if (udcCount > 0) {
+    if (pctExact >= 100) { stateClass = "stiva-full"; statusBadge = "PIENA"; }
+    else if (pctExact >= 85) { stateClass = "stiva-high"; statusBadge = "QUASI PIENA"; }
+    else if (pctExact >= 50) { stateClass = "stiva-mid"; statusBadge = "PARZIALE"; }
+    else { stateClass = "stiva-low"; statusBadge = "BASSA"; }
+  }
+
+  return {
+    key,
+    fullCode: `C1.${key}`,
+    scaf,
+    camp,
+    zone,
+    meta,
+    udcType: primaryUdc,
+    udcCount,
+    qtaTot: data ? data.qtaTot : 0,
+    flows: data ? Array.from(data.flowSet) : [],
+    maxCap,
+    pctExact,
+    stateClass,
+    statusBadge,
+    items: data ? data.items : []
+  };
+}
+
+// ============================================================================
+// 4. MODALI, PIN E PERSISTENZA LOCALE
+// ============================================================================
+function showModal(title, msg, buttons) {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalMsg").textContent = msg;
+  const actions = document.getElementById("modalActions");
+  actions.innerHTML = "";
+  buttons.forEach(btn => {
+    const b = document.createElement("button");
+    b.textContent = btn.text;
+    if (btn.cls) b.className = btn.cls;
+    b.onclick = () => {
+      document.getElementById("customModal").style.display = "none";
+      if (btn.onClick) btn.onClick();
+    };
+    actions.appendChild(b);
+  });
+  document.getElementById("customModal").style.display = "flex";
+}
+
+function showNotice(title, msg) {
+  showModal(title, msg, [{ text: "OK", cls: "primary" }]);
+}
+
+function checkPin() {
+  const val = document.getElementById("pinField").value.trim();
+  if (val === ACCESS_PIN) {
+    document.getElementById("pinOverlay").style.display = "none";
+    try { sessionStorage.setItem("nik_pin_ok", "1"); } catch(e) {}
+  } else {
+    document.getElementById("pinErr").textContent = "PIN errato. Riprova.";
+    document.getElementById("pinField").value = "";
+    document.getElementById("pinField").focus();
+  }
+}
+
+try {
+  if (sessionStorage.getItem("nik_pin_ok") === "1") {
+    window.addEventListener("DOMContentLoaded", () => {
+      const ov = document.getElementById("pinOverlay");
+      if (ov) ov.style.display = "none";
+    });
+  }
+} catch(e) {}
+
+function calcDiffMaxMin(v7, v1) {
+  const a = Number(v7 || 0);
+  const b = Number(v1 || 0);
+  if (a >= b) return { diff: a - b, dir: a === b ? "=" : "C7 > C1" };
+  return { diff: b - a, dir: "C1 > C7" };
+}
+
+function classifyFlow(udc) {
+  const u = String(udc || "").trim().toUpperCase();
+  if (u === "FS2") return "BRUNO";
+  if (u.startsWith("C") || u.startsWith("F") || u.startsWith("FC") || u.startsWith("L")) return "BIANCO";
+  return "BRUNO";
+}
+
+function isZone7(scaf) {
+  return String(scaf || "").trim().startsWith("7");
+}
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString("it-IT");
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); } catch(e) {}
+  if (autoSaveHandle) writeAutoSaveFile();
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        rows = parsed;
+        return;
+      }
+    }
+  } catch(e) {}
+  rows = JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+async function connectAutoSave() {
+  if (!window.showSaveFilePicker) {
+    showNotice("Browser non supportato", "Usa il pulsante 'Salva JSON' per scaricare il backup.");
+    return;
+  }
+  try {
+    autoSaveHandle = await window.showSaveFilePicker({
+      suggestedName: "Giacenze_Planimetrie_C7_C1_NIK.json",
+      types: [{ description: "JSON File", accept: { "application/json": [".json"] } }]
+    });
+    await writeAutoSaveFile();
+    const btn = document.getElementById("btnAutoSave");
+    btn.classList.add("success");
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Auto-Save Attivo';
+  } catch(e) {}
+}
+
+async function writeAutoSaveFile() {
+  if (!autoSaveHandle) return;
+  try {
+    const writable = await autoSaveHandle.createWritable();
+    await writable.write(JSON.stringify(rows, null, 2));
+    await writable.close();
+  } catch(e) {}
+}
+
+function askResetDefault() {
+  showModal(
+    "Ripristino Dati Predefiniti",
+    "Vuoi ripristinare i dati iniziali di esempio e cancellare i dati salvati in memoria?",
+    [
+      { text: "Annulla" },
+      {
+        text: "Ripristina",
+        cls: "danger-btn",
+        onClick: () => {
+          rows = JSON.parse(JSON.stringify(DEFAULT_DATA));
+          saveState();
+          const badge = document.getElementById("manualSourceBadge");
+          if (badge) badge.textContent = "Dati predefiniti (in attesa di Excel / CSV)";
+          renderAll();
+        }
+      }
+    ]
+  );
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("light");
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if (btn) btn.classList.add("active");
+}
+
+function jumpToStiva(scaf, camp) {
+  const s = String(scaf).trim().padStart(3, "0");
+  const c = String(camp).trim().padStart(3, "0");
+  const key = `${s}.${c}`;
+
+  if (s.startsWith("7")) {
+    const planBtnC7 = document.querySelectorAll(".tab")[1];
+    switchTab("tab-planimetria-c7", planBtnC7);
+    document.getElementById("filterFlussoC7").value = "ALL";
+    document.getElementById("searchStiva").value = key;
+    renderPlanimetria();
+    if (ALL_STIVE_KEYS.includes(key)) {
+      openStivaModal(key, "C7");
+    }
+  } else {
+    const planBtnC1 = document.querySelectorAll(".tab")[2];
+    switchTab("tab-planimetria-c1", planBtnC1);
+    document.getElementById("filterFlussoC1").value = "ALL";
+    document.getElementById("searchStivaC1").value = key;
+    renderPlanimetriaC1();
+    if (ALL_C1_SET.has(key)) {
+      openStivaModal(key, "C1");
+    }
+  }
+}
+
+// ============================================================================
+// 5. RENDERING GENERALE & BIANCO VS BRUNO
+// ============================================================================
+function renderAll() {
+  let udc7_B = 0, udcNo7_B = 0, qta7_B = 0, qtaNo7_B = 0;
+  let udc7_R = 0, udcNo7_R = 0, qta7_R = 0, qtaNo7_R = 0;
+  const udcMap = {};
+
+  rows.forEach(r => {
+    const fl = classifyFlow(r.udc);
+    const z7 = isZone7(r.scaf);
+    const gia = Number(r.gia) || 0;
+    const qta = Number(r.qta) || 0;
+    const u = String(r.udc || "").trim().toUpperCase();
+
+    if (!udcMap[u]) udcMap[u] = { udc: u, fl, u7: 0, uno7: 0, q7: 0, qno7: 0 };
+    if (z7) {
+      udcMap[u].u7 += gia;
+      udcMap[u].q7 += qta;
+      if (fl === "BIANCO") { udc7_B += gia; qta7_B += qta; }
+      else { udc7_R += gia; qta7_R += qta; }
+    } else {
+      udcMap[u].uno7 += gia;
+      udcMap[u].qno7 += qta;
+      if (fl === "BIANCO") { udcNo7_B += gia; qtaNo7_B += qta; }
+      else { udcNo7_R += gia; qtaNo7_R += qta; }
+    }
+  });
+
+  const totU7 = udc7_B + udc7_R;
+  const totUNo7 = udcNo7_B + udcNo7_R;
+  const dUTotObj = calcDiffMaxMin(totU7, totUNo7);
+  const dUBObj = calcDiffMaxMin(udc7_B, udcNo7_B);
+  const dURObj = calcDiffMaxMin(udc7_R, udcNo7_R);
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi">
+      <div class="lbl">Somma UdC Totale</div>
+      <div class="val">${fmt(totU7 + totUNo7)}</div>
+      <div class="sub">C7: ${fmt(totU7)} | C1: ${fmt(totUNo7)}</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Differenza UdC Generale (Max - Min)</div>
+      <div class="val pos">${fmt(dUTotObj.diff)}</div>
+      <div class="sub">${dUTotObj.dir} | Righe: ${fmt(rows.length)}</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">BIANCO - Diff. UdC (Max - Min)</div>
+      <div class="val pos">${fmt(dUBObj.diff)}</div>
+      <div class="sub">${dUBObj.dir} (C7: ${fmt(udc7_B)} vs C1: ${fmt(udcNo7_B)})</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">BRUNO (incl. FS2) - Diff. UdC (Max - Min)</div>
+      <div class="val pos">${fmt(dURObj.diff)}</div>
+      <div class="sub">${dURObj.dir} (C7: ${fmt(udc7_R)} vs C1: ${fmt(udcNo7_R)})</div>
+    </div>
+  `;
+
+  const bbRows = [
+    { name: "BIANCO", cls: "bianco", desc: "C, F, FC, L (esclusa FS2)", u7: udc7_B, uno7: udcNo7_B, q7: qta7_B, qno7: qtaNo7_B },
+    { name: "BRUNO", cls: "bruno", desc: "FS2 + BC, P18, P2, PFS2, PP18, PRO", u7: udc7_R, uno7: udcNo7_R, q7: qta7_R, qno7: qtaNo7_R }
+  ];
+  let htmlBB = bbRows.map(b => {
+    const duObj = calcDiffMaxMin(b.u7, b.uno7);
+    const dqObj = calcDiffMaxMin(b.q7, b.qno7);
+    return `<tr>
+      <td><span class="pill ${b.cls}">${b.name}</span></td>
+      <td>${b.desc}</td>
+      <td class="num">${fmt(b.u7)}</td>
+      <td class="num">${fmt(b.uno7)}</td>
+      <td class="num pos"><strong>${fmt(duObj.diff)}</strong> <span style="font-size:0.75rem; color:var(--muted);">(${duObj.dir})</span></td>
+      <td class="num"><strong>${fmt(b.u7 + b.uno7)}</strong></td>
+      <td class="num">${fmt(b.q7)}</td>
+      <td class="num">${fmt(b.qno7)}</td>
+      <td class="num pos"><strong>${fmt(dqObj.diff)}</strong> <span style="font-size:0.75rem; color:var(--muted);">(${dqObj.dir})</span></td>
+      <td class="num"><strong>${fmt(b.q7 + b.qno7)}</strong></td>
+    </tr>`;
+  }).join("");
+
+  const dqTotObj = calcDiffMaxMin(qta7_B + qta7_R, qtaNo7_B + qtaNo7_R);
+  htmlBB += `<tr class="group-header">
+    <td>TOTALE</td>
+    <td>Tutte le UdC</td>
+    <td class="num">${fmt(totU7)}</td>
+    <td class="num">${fmt(totUNo7)}</td>
+    <td class="num pos">${fmt(dUTotObj.diff)} <span style="font-size:0.75rem; color:var(--muted);">(${dUTotObj.dir})</span></td>
+    <td class="num">${fmt(totU7 + totUNo7)}</td>
+    <td class="num">${fmt(qta7_B + qta7_R)}</td>
+    <td class="num">${fmt(qtaNo7_B + qtaNo7_R)}</td>
+    <td class="num pos">${fmt(dqTotObj.diff)} <span style="font-size:0.75rem; color:var(--muted);">(${dqTotObj.dir})</span></td>
+    <td class="num">${fmt(qta7_B + qta7_R + qtaNo7_B + qtaNo7_R)}</td>
+  </tr>`;
+  document.getElementById("tbodyBiancoBruno").innerHTML = htmlBB;
+
+  const sortedUdc = Object.values(udcMap).sort((a, b) => a.udc.localeCompare(b.udc));
+  document.getElementById("tbodyTipoUdc").innerHTML = sortedUdc.map(u => {
+    const duObj = calcDiffMaxMin(u.u7, u.uno7);
+    const dqObj = calcDiffMaxMin(u.q7, u.qno7);
+    return `<tr>
+      <td class="center"><strong>${u.udc}</strong></td>
+      <td class="center"><span class="pill ${u.fl === 'BIANCO' ? 'bianco' : 'bruno'}">${u.fl}</span></td>
+      <td class="num">${fmt(u.u7)}</td>
+      <td class="num">${fmt(u.uno7)}</td>
+      <td class="num pos"><strong>${fmt(duObj.diff)}</strong> <span style="font-size:0.75rem; color:var(--muted);">(${duObj.dir})</span></td>
+      <td class="num"><strong>${fmt(u.u7 + u.uno7)}</strong></td>
+      <td class="num">${fmt(u.q7)}</td>
+      <td class="num">${fmt(u.qno7)}</td>
+      <td class="num pos"><strong>${fmt(dqObj.diff)}</strong> <span style="font-size:0.75rem; color:var(--muted);">(${dqObj.dir})</span></td>
+      <td class="num">${fmt(u.q7 + u.qno7)}</td>
+    </tr>`;
+  }).join("");
+
+  updateCharts(udc7_B, udcNo7_B, udc7_R, udcNo7_R, dUBObj.diff, dURObj.diff);
+  renderPlanimetria();
+  renderPlanimetriaC1();
+  renderPivotArticles();
+  renderEditor();
+}
+
+// ============================================================================
+// 6. PLANIMETRIA STIVE C7 (198 VANI) CON FILTRO BIANCO / BRUNO
+// ============================================================================
+function renderPlanimetria() {
+  const flowFilter = document.getElementById("filterFlussoC7").value;
+  const stiveMap = computeC7StiveMap(flowFilter);
+  const search = (document.getElementById("searchStiva").value || "").trim().toUpperCase();
+  const filterState = document.getElementById("filterStivaState").value;
+
+  const flowLabelBadge = flowFilter === "ALL" ? "Tutti i Flussi" : `Solo Flusso ${flowFilter}`;
+  document.getElementById("tblC7Title").textContent = `Registro Analitico Singole Stive C7 • Filtro: ${flowLabelBadge}`;
+
+  let emptyCount = 0, partialCount = 0, fullCount = 0, totalUdcC7 = 0, totalMaxCap = 0;
+  const allMetrics = ALL_STIVE_KEYS.map(k => {
+    const m = getStivaMetrics(k, stiveMap);
+    if (m.udcCount === 0) emptyCount++;
+    else if (m.pctExact >= 100) fullCount++;
+    else partialCount++;
+    totalUdcC7 += m.udcCount;
+    totalMaxCap += m.maxCap;
+    return m;
+  });
+
+  const avgFill = totalMaxCap > 0 ? ((totalUdcC7 / totalMaxCap) * 100).toFixed(1) : "0.0";
+
+  document.getElementById("planKpiStrip").innerHTML = `
+    <div class="plan-kpi">
+      <div class="lbl">Stive Mappate C7</div>
+      <div class="val mono">${ALL_STIVE_KEYS.length}</div>
+      <div class="sub">Corsie 744-755 (${flowLabelBadge})</div>
+    </div>
+    <div class="plan-kpi" style="border-color:rgba(16,185,129,0.5);">
+      <div class="lbl" style="color:#10b981;">Stive Vuote (0%)</div>
+      <div class="val mono" style="color:#10b981;">${emptyCount}</div>
+      <div class="sub">Senza UdC (${flowLabelBadge})</div>
+    </div>
+    <div class="plan-kpi">
+      <div class="lbl" style="color:#f59e0b;">Parziali (1%-99%)</div>
+      <div class="val mono" style="color:#f59e0b;">${partialCount}</div>
+      <div class="sub">In corso di riempimento</div>
+    </div>
+    <div class="plan-kpi">
+      <div class="lbl" style="color:#ef4444;">Piene (&gt;=100%)</div>
+      <div class="val mono" style="color:#ef4444;">${fullCount}</div>
+      <div class="sub">Capacita raggiunta</div>
+    </div>
+    <div class="plan-kpi">
+      <div class="lbl" style="color:#38bdf8;">UdC in Planimetria C7</div>
+      <div class="val mono" style="color:#38bdf8;">${fmt(totalUdcC7)}</div>
+      <div class="sub">${flowLabelBadge}</div>
+    </div>
+    <div class="plan-kpi">
+      <div class="lbl">Saturazione Media C7</div>
+      <div class="val mono">${avgFill}%</div>
+      <div class="sub">Su ${fmt(totalMaxCap)} UdC teoriche</div>
+    </div>
+  `;
+
+  function matchesFilter(m) {
+    if (filterState === "EMPTY" && m.udcCount > 0) return false;
+    if (filterState === "OCCUPIED" && m.udcCount === 0) return false;
+    if (filterState === "PARTIAL" && (m.udcCount === 0 || m.pctExact >= 100)) return false;
+    if (filterState === "FULL" && m.pctExact < 100) return false;
+    if (search) {
+      const arts = m.items.map(i => `${i.art} ${i.desc} ${i.udc} ${i.fl}`).join(" ");
+      const hay = `${m.fullCode} ${m.key} ${m.udcType} ${arts}`.toUpperCase();
+      return hay.includes(search);
+    }
+    return true;
+  }
+
+  const hasFilter = search.length > 0 || filterState !== "ALL" || flowFilter !== "ALL";
+
+  document.getElementById("blueprintGrid").innerHTML = BLOCKS_LAYOUT.map(blk => {
+    const topCols = blk.topStrip.length;
+    const topHTML = blk.topStrip.map(k => {
+      const m = getStivaMetrics(k, stiveMap);
+      const isMatch = matchesFilter(m) && (flowFilter === "ALL" || m.udcCount > 0 || filterState === "EMPTY");
+      const extra = hasFilter ? (isMatch ? (search || filterState !== "ALL" ? "stiva-highlight" : "") : "stiva-dimmed") : "";
+      const artsTxt = m.items.map(i => i.art).join(", ");
+      return `
+        <div onclick="openStivaModal('${k}', 'C7')"
+             title="STIVA ${m.fullCode} | ${m.pctExact}% (${m.udcCount}/${m.maxCap} UdC ${m.udcType}) ${artsTxt ? '| ' + artsTxt : ''}"
+             class="sl-cell ${m.stateClass} ${extra}">
+          <span class="sl-code-vert mono">${k}</span>
+          <div style="text-align:center; line-height:1.1; margin-top:4px;">
+            <div class="mono" style="font-size:9px; font-weight:800;">${m.pctExact}%</div>
+            <div class="mono" style="font-size:7.5px; opacity:0.85;">${m.udcCount > 0 ? m.udcCount + 'u' : 'LIB'}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    let rowsHTML = "";
+    for (let c = 22; c >= 2; c--) {
+      const cStr = String(c).padStart(3, "0");
+      const mL = getStivaMetrics(`${blk.leftScaf}.${cStr}`, stiveMap);
+      const mR = getStivaMetrics(`${blk.rightScaf}.${cStr}`, stiveMap);
+      const matchL = matchesFilter(mL) && (flowFilter === "ALL" || mL.udcCount > 0 || filterState === "EMPTY");
+      const matchR = matchesFilter(mR) && (flowFilter === "ALL" || mR.udcCount > 0 || filterState === "EMPTY");
+      const exL = hasFilter ? (matchL ? (search || filterState !== "ALL" ? "stiva-highlight" : "") : "stiva-dimmed") : "";
+      const exR = hasFilter ? (matchR ? (search || filterState !== "ALL" ? "stiva-highlight" : "") : "stiva-dimmed") : "";
+      rowsHTML += `<div class="main-row">${renderMainStivaCell(mL, exL)}${renderMainStivaCell(mR, exR)}</div>`;
+    }
+
+    const bottomCols = blk.bottomStrip.length;
+    const bottomHTML = blk.bottomStrip.map(k => {
+      const m = getStivaMetrics(k, stiveMap);
+      const isMatch = matchesFilter(m) && (flowFilter === "ALL" || m.udcCount > 0 || filterState === "EMPTY");
+      const extra = hasFilter ? (isMatch ? (search || filterState !== "ALL" ? "stiva-highlight" : "") : "stiva-dimmed") : "";
+      const artsTxt = m.items.map(i => i.art).join(", ");
+      return `
+        <div onclick="openStivaModal('${k}', 'C7')"
+             title="STIVA ${m.fullCode} | ${m.pctExact}% (${m.udcCount}/${m.maxCap} UdC ${m.udcType}) ${artsTxt ? '| ' + artsTxt : ''}"
+             class="sl-cell ${m.stateClass} ${extra}">
+          <div style="text-align:center; line-height:1.1; margin-bottom:4px;">
+            <div class="mono" style="font-size:9px; font-weight:800;">${m.pctExact}%</div>
+            <div class="mono" style="font-size:7.5px; opacity:0.85;">${m.udcCount > 0 ? m.udcCount + 'u' : 'LIB'}</div>
+          </div>
+          <span class="sl-code-vert mono">${k}</span>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="corridor-col">
+        <div class="corridor-hdr">
+          <span>${blk.title}</span>
+          <span class="mono">${blk.leftScaf} | ${blk.rightScaf}</span>
+        </div>
+        <div class="corridor-unit">
+          <div class="sl-strip sl-strip-top" style="grid-template-columns: repeat(${topCols}, minmax(0, 1fr));">${topHTML}</div>
+          <div>${rowsHTML}</div>
+          <div class="sl-strip sl-strip-bottom" style="grid-template-columns: repeat(${bottomCols}, minmax(0, 1fr));">${bottomHTML}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  renderPlanStiveTable(allMetrics);
+}
+
+function renderMainStivaCell(m, extraClass) {
+  const artsTxt = m.items.map(i => i.art).join(", ");
+  const rightInfo = m.udcCount === 0
+    ? `<span class="mono" style="font-size:10px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(16,185,129,0.2);">0%</span>`
+    : `<span class="mono" style="font-size:9.5px; font-weight:800;">${m.pctExact}% <span style="opacity:0.8; font-weight:600;">(${m.udcCount} ${m.udcType})</span></span>`;
+
+  return `
+    <div onclick="openStivaModal('${m.key}', 'C7')"
+         title="STIVA ${m.fullCode} | Riempimento: ${m.pctExact}% (${m.udcCount}/${m.maxCap} UdC ${m.udcType}) ${artsTxt ? '| ' + artsTxt : ''}"
+         class="stiva-cell ${m.stateClass} ${extraClass}">
+      <span class="mono" style="font-size:11px; font-weight:800;">${m.key}</span>
+      ${rightInfo}
+    </div>
+  `;
+}
+
+function setPlanTableFilter(mode) {
+  planTableFilter = mode;
+  document.getElementById("btnTblOcc").className = mode === "OCCUPIED" ? "primary" : "";
+  document.getElementById("btnTblEmp").className = mode === "EMPTY" ? "success" : "";
+  document.getElementById("btnTblAll").className = mode === "ALL" ? "primary" : "";
+  renderPlanimetria();
+}
+
+function renderPlanStiveTable(allMetrics) {
+  const filtered = allMetrics.filter(m => {
+    if (planTableFilter === "OCCUPIED") return m.udcCount > 0;
+    if (planTableFilter === "EMPTY") return m.udcCount === 0;
+    return true;
+  });
+
+  document.getElementById("tbodyPlanStive").innerHTML = filtered.map(m => {
+    const arts = m.items.length > 0
+      ? [...new Set(m.items.map(i => `${i.art} (${i.gia}u)`))].join(", ")
+      : "Stiva libera (0%)";
+    const flBadges = m.flows.length > 0
+      ? m.flows.map(f => `<span class="pill ${f === 'BIANCO' ? 'bianco' : 'bruno'}">${f}</span>`).join(" ")
+      : "—";
+    const pctColor = m.udcCount === 0 ? "#10b981" : (m.pctExact >= 100 ? "#ef4444" : "#f59e0b");
+    return `
+      <tr onclick="openStivaModal('${m.key}', 'C7')" style="cursor:pointer;">
+        <td class="mono" style="font-weight:800; color:var(--accent);">STIVA ${m.fullCode}</td>
+        <td>${m.zone === "SMALL" ? "Small Location" : "Stiva " + m.zone}</td>
+        <td class="center">${flBadges}</td>
+        <td class="center mono" style="font-weight:700;">${m.udcCount > 0 ? m.udcType : "-"}</td>
+        <td class="num mono" style="font-weight:800;">${fmt(m.udcCount)} UdC</td>
+        <td class="num mono" style="color:var(--muted);">${fmt(m.maxCap)} UdC</td>
+        <td class="center mono" style="font-weight:800; color:${pctColor};">${m.pctExact}%</td>
+        <td style="max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${arts}</td>
+        <td class="center"><button style="padding:3px 8px; font-size:0.75rem;">Apri Vano</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// ============================================================================
+// 7. PLANIMETRIA STIVE C1 (360 VANI • EXACT-MATCH MappaC1.xlsx + FILTRO BIANCO/BRUNO)
+// ============================================================================
+function renderPlanimetriaC1() {
+  const flowFilter = document.getElementById("filterFlussoC1").value;
+  const { map: stiveMap, outOfGrid } = computeC1StiveMap(flowFilter);
+  const search = (document.getElementById("searchStivaC1").value || "").trim().toUpperCase();
+  const filterState = document.getElementById("filterStivaStateC1").value;
+
+  const flowLabelBadge = flowFilter === "ALL" ? "Tutti i Flussi" : `Solo Flusso ${flowFilter}`;
+  document.getElementById("tblC1Title").textContent = `Registro Analitico Singole Stive C1 (360 Vani) • Filtro: ${flowLabelBadge}`;
+
+  const banner = document.getElementById("outGridBannerC1");
+  if (outOfGrid.length > 0) {
+    const listTxt = outOfGrid.map(o => `C1.${o.key} (${o.art}: ${o.gia} UdC)`).join(" • ");
+    banner.style.display = "flex";
+    banner.innerHTML = `
+      <div><strong>⚠️ Ubicazioni C1 presenti nei dati ma fuori dai 360 vani di MappaC1.xlsx:</strong> <span class="mono">${listTxt}</span></div>
+      <span style="font-size:0.75rem; opacity:0.85;">(Esportate comunque nel foglio Giacenze_7xx_C1)</span>
+    `;
+  } else {
+    banner.style.display = "none";
+  }
+
+  let emptyCount = 0, partialCount = 0, fullCount = 0, totalUdcC1 = 0, totalMaxCap = 0;
+  const allMetrics = ALL_C1_STIVE_KEYS.map(k => {
+    const m = getC1StivaMetrics(k, stiveMap);
+    if (m.udcCount === 0) emptyCount++;
+    else if (m.pctExact >= 100) fullCount++;
+    else partialCount++;
+    totalUdcC1 += m.udcCount;
+    totalMaxCap += m.maxCap;
+    return m;
+  });
+
+  const avgFill = totalMaxCap > 0 ? ((totalUdcC1 / totalMaxCap) * 100).toFixed(1) : "0.0";
+
+  document.getElementById("planKpiStripC1").innerHTML = `
+    <div class="plan-kpi">
+      <div class="lbl">Stive Mappate C1</div>
+      <div class="val mono">${ALL_C1_STIVE_KEYS.length}</div>
+      <div class="sub">Layout MappaC1 (${flowLabelBadge})</div>
+    </div>
+    <div class="plan-kpi" style="border-color:rgba(16,185,129,0.5);">
+      <div class="lbl" style="color:#10b981;">Stive Vuote (0%)</div>
+      <div class="val mono" style="color:#10b981;">${emptyCount}</div>
+      <div class="sub">Senza UdC (${flowLabelBadge})</div>
+    </div>
+    <div class="plan-kpi">
+      <div class="lbl" style="color:#f59e0b;">Parziali (1%-99%)</div>
+      <div class="val mono" style="color:#f59e0b;">${partialCount}</div>
+      <div class="sub">In corso di riempimento</div>
+    </div>
+    <div class="plan-kpi">
+      <div class="lbl" style="color:#ef4444;">Piene (&gt;=100%)</div>
+      <div class="val mono" style="color:#ef4444;">${fullCount}</div>
+      <div class="sub">Capacita raggiunta</div>
+    </div>
+    <div class="plan-kpi">
+      <div class="lbl" style="color:#38bdf8;">UdC in Planimetria C1</div>
+      <div class="val mono" style="color:#38bdf8;">${fmt(totalUdcC1)}</div>
+      <div class="sub">${flowLabelBadge}</div>
+    </div>
+    <div class="plan-kpi">
+      <div class="lbl">Saturazione Media C1</div>
+      <div class="val mono">${avgFill}%</div>
+      <div class="sub">Su ${fmt(totalMaxCap)} UdC teoriche</div>
+    </div>
+  `;
+
+  function matchesFilter(m) {
+    if (filterState === "EMPTY" && m.udcCount > 0) return false;
+    if (filterState === "OCCUPIED" && m.udcCount === 0) return false;
+    if (filterState === "PARTIAL" && (m.udcCount === 0 || m.pctExact >= 100)) return false;
+    if (filterState === "FULL" && m.pctExact < 100) return false;
+    if (search) {
+      const arts = m.items.map(i => `${i.art} ${i.desc} ${i.udc} ${i.fl}`).join(" ");
+      const hay = `${m.fullCode} ${m.key} ${m.udcType} ${m.zone} ${m.meta.code} ${arts}`.toUpperCase();
+      return hay.includes(search);
+    }
+    return true;
+  }
+
+  const hasFilter = search.length > 0 || filterState !== "ALL" || flowFilter !== "ALL";
+
+  function buildHorizCellHTML(key) {
+    const m = getC1StivaMetrics(key, stiveMap);
+    const isMatch = matchesFilter(m) && (flowFilter === "ALL" || m.udcCount > 0 || filterState === "EMPTY");
+    const ex = hasFilter ? (isMatch ? (search || filterState !== "ALL" ? "stiva-highlight" : "") : "stiva-dimmed") : "";
+    const artsTxt = m.items.map(i => `${i.art} (${i.gia} ${i.udc})`).join(", ");
+    const modTag = m.meta.shortTag ? `<span class="mod-mini-tag mono">${m.meta.shortTag}</span>` : "";
+
+    const rightInfo = m.udcCount === 0
+      ? `<span class="mono" style="font-size:9px; font-weight:800; padding:1px 4px; border-radius:4px; background:rgba(16,185,129,0.2);">0%</span>`
+      : `<span class="mono" style="font-size:9.2px; font-weight:800;">${m.pctExact}% <span style="opacity:0.85; font-weight:600;">(${m.udcCount}${m.udcType})</span></span>`;
+
+    return `
+      <div onclick="openStivaModal('${m.key}', 'C1')"
+           title="STIVA ${m.fullCode} [${m.meta.code}] | Riempimento: ${m.pctExact}% (${m.udcCount}/${m.maxCap} UdC ${m.udcType}) ${artsTxt ? '• ' + artsTxt : '• Libera'}"
+           class="stiva-cell-c1 ${m.stateClass} ${ex}">
+        <span style="display:inline-flex; align-items:center; gap:3px;">
+          <span class="mono" style="font-size:10px; font-weight:800;">${m.fullCode}</span>
+          ${modTag}
+        </span>
+        ${rightInfo}
+      </div>
+    `;
+  }
+
+  function buildVertCellHTML(key) {
+    const m = getC1StivaMetrics(key, stiveMap);
+    const isMatch = matchesFilter(m) && (flowFilter === "ALL" || m.udcCount > 0 || filterState === "EMPTY");
+    const ex = hasFilter ? (isMatch ? (search || filterState !== "ALL" ? "stiva-highlight" : "") : "stiva-dimmed") : "";
+    const artsTxt = m.items.map(i => `${i.art} (${i.gia} ${i.udc})`).join(", ");
+    const modTag = m.meta.shortTag ? `<span class="mod-mini-tag mono" style="font-size:7px;">${m.meta.shortTag}</span>` : "";
+
+    return `
+      <div onclick="openStivaModal('${m.key}', 'C1')"
+           title="STIVA ${m.fullCode} [${m.meta.code}] | Riempimento: ${m.pctExact}% (${m.udcCount}/${m.maxCap} UdC ${m.udcType}) ${artsTxt ? '• ' + artsTxt : '• Libera'}"
+           class="v-stiva-cell ${m.stateClass} ${ex}">
+        <span class="v-code-text mono">${m.fullCode}</span>
+        ${modTag}
+        <div style="text-align:center; line-height:1.1; margin-top:3px;">
+          <div class="mono" style="font-size:8.8px; font-weight:800;">${m.pctExact}%</div>
+          <div class="mono" style="font-size:7.4px; opacity:0.85;">${m.udcCount > 0 ? m.udcCount + m.udcType : 'LIB'}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  let col016Rows = "";
+  for (let c = 83; c >= 50; c--) {
+    col016Rows += `<div class="main-row-single-c1">${buildHorizCellHTML(`016.${String(c).padStart(3, "0")}`)}</div>`;
+  }
+
+  let col1718Rows = "";
+  for (let c = 83; c >= 50; c--) {
+    const cs = String(c).padStart(3, "0");
+    col1718Rows += `<div class="main-row-double-c1">${buildHorizCellHTML(`017.${cs}`)}${buildHorizCellHTML(`018.${cs}`)}</div>`;
+  }
+
+  let col1920Rows = "";
+  for (let c = 83; c >= 50; c--) {
+    const cs = String(c).padStart(3, "0");
+    col1920Rows += `<div class="main-row-double-c1">${buildHorizCellHTML(`019.${cs}`)}${buildHorizCellHTML(`020.${cs}`)}</div>`;
+  }
+
+  let col2122Rows = "";
+  for (let c = 83; c >= 50; c--) {
+    const cs = String(c).padStart(3, "0");
+    col2122Rows += `<div class="main-row-double-c1">${buildHorizCellHTML(`021.${cs}`)}${buildHorizCellHTML(`022.${cs}`)}</div>`;
+  }
+
+  let col2324Rows = "";
+  for (let c = 83; c >= 50; c--) {
+    const cs = String(c).padStart(3, "0");
+    col2324Rows += `<div class="main-row-double-c1">${buildHorizCellHTML(`023.${cs}`)}${buildHorizCellHTML(`024.${cs}`)}</div>`;
+  }
+
+  let col025Rows = "";
+  for (let c = 84; c >= 50; c--) {
+    col025Rows += `<div class="main-row-single-c1">${buildHorizCellHTML(`025.${String(c).padStart(3, "0")}`)}</div>`;
+  }
+
+  const bottomLeftHTML = BOTTOM_LEFT_STRIP_C1.map(k => buildVertCellHTML(k)).join("");
+  const bottomRightHTML = BOTTOM_RIGHT_STRIP_C1.map(k => buildVertCellHTML(k)).join("");
+
+  document.getElementById("mappac1Canvas").innerHTML = `
+    <div class="top-corridors-grid-c1">
+      <div class="wall-barrier wall-rete">RETE PERIMETRALE</div>
+
+      <div class="corridor-col">
+        <div class="corridor-hdr"><span>CORSIA 016 (34)</span><span class="mono">RETE</span></div>
+        <div class="corridor-unit">${col016Rows}</div>
+      </div>
+
+      <div class="corridor-col">
+        <div class="corridor-hdr"><span>FRONTE / RETRO (68)</span><span class="mono">017 | 018</span></div>
+        <div class="corridor-unit">${col1718Rows}</div>
+      </div>
+
+      <div class="corridor-col">
+        <div class="corridor-hdr"><span>FRONTE / RETRO (68)</span><span class="mono">019 | 020</span></div>
+        <div class="corridor-unit">${col1920Rows}</div>
+      </div>
+
+      <div class="corridor-col">
+        <div class="corridor-hdr"><span>FRONTE / RETRO (68)</span><span class="mono">021 | 022</span></div>
+        <div class="corridor-unit">${col2122Rows}</div>
+      </div>
+
+      <div class="corridor-col">
+        <div class="corridor-hdr"><span>FRONTE / RETRO (68)</span><span class="mono">023 | 024</span></div>
+        <div class="corridor-unit">${col2324Rows}</div>
+      </div>
+
+      <div class="corridor-col">
+        <div class="corridor-hdr"><span>CORSIA 025 (35 • 084→050)</span><span class="mono">MURO</span></div>
+        <div class="corridor-unit">${col025Rows}</div>
+      </div>
+
+      <div class="wall-barrier wall-muro">MURO PERIMETRALE</div>
+    </div>
+
+    <div class="horizontal-aisle-bar">
+      <span>⇄ CORRIDOIO PRINCIPALE DI TRANSITO E MOVIMENTAZIONE C1 ⇄</span>
+    </div>
+
+    <div class="bottom-dock-grid-c1">
+      <div class="wall-barrier wall-rete" style="font-size:0.6rem; letter-spacing:1px;">RETE</div>
+
+      <div class="arch-zone-box">
+        <i class="fa-solid fa-door-open" style="font-size:1.25rem;"></i>
+        <span>INGRESSO</span>
+        <span style="font-size:0.65rem; font-weight:700; opacity:0.8; letter-spacing:0.5px;">LATO 016</span>
+      </div>
+
+      <div class="strip-block-wrap">
+        <div class="corridor-hdr">
+          <span>STRIP BASSA 019 (9 VANI • C116 / STD)</span>
+          <span class="mono">C1.019.041 → 049</span>
+        </div>
+        <div class="strip-horizontal-unit" style="grid-template-columns: repeat(9, minmax(0, 1fr));">
+          ${bottomLeftHTML}
+        </div>
+      </div>
+
+      <div class="arch-zone-box ribalte">
+        <i class="fa-solid fa-truck-ramp-box" style="font-size:1.25rem;"></i>
+        <span>RIBALTE</span>
+        <span style="font-size:0.65rem; font-weight:700; opacity:0.85; letter-spacing:0.5px;">CARICO / SCARICO</span>
+      </div>
+
+      <div class="strip-block-wrap">
+        <div class="corridor-hdr">
+          <span>STRIP BASSA 025 (10 VANI • EXTBSB / C404FC)</span>
+          <span class="mono">C1.025.040 → 049</span>
+        </div>
+        <div class="strip-horizontal-unit" style="grid-template-columns: repeat(10, minmax(0, 1fr));">
+          ${bottomRightHTML}
+        </div>
+      </div>
+
+      <div class="wall-barrier wall-muro" style="font-size:0.6rem; letter-spacing:1px;">MURO</div>
+    </div>
+  `;
+
+  renderPlanStiveTableC1(allMetrics);
+}
+
+function setPlanTableFilterC1(mode) {
+  planTableFilterC1 = mode;
+  document.getElementById("btnTblC1Occ").className = mode === "OCCUPIED" ? "primary" : "";
+  document.getElementById("btnTblC1Emp").className = mode === "EMPTY" ? "success" : "";
+  document.getElementById("btnTblC1All").className = mode === "ALL" ? "primary" : "";
+  renderPlanimetriaC1();
+}
+
+function renderPlanStiveTableC1(allMetrics) {
+  const filtered = allMetrics.filter(m => {
+    if (planTableFilterC1 === "OCCUPIED") return m.udcCount > 0;
+    if (planTableFilterC1 === "EMPTY") return m.udcCount === 0;
+    return true;
+  });
+
+  document.getElementById("tbodyPlanStiveC1").innerHTML = filtered.map(m => {
+    const arts = m.items.length > 0
+      ? [...new Set(m.items.map(i => `${i.art} (${i.gia}u)`))].join(", ")
+      : "Stiva libera (0%)";
+    const flBadges = m.flows.length > 0
+      ? m.flows.map(f => `<span class="pill ${f === 'BIANCO' ? 'bianco' : 'bruno'}">${f}</span>`).join(" ")
+      : "—";
+    const pctColor = m.udcCount === 0 ? "#10b981" : (m.pctExact >= 100 ? "#ef4444" : "#f59e0b");
+    return `
+      <tr onclick="openStivaModal('${m.key}', 'C1')" style="cursor:pointer;">
+        <td class="mono" style="font-weight:800; color:var(--accent);">STIVA ${m.fullCode}</td>
+        <td>${getCorridorPositionLabelC1(m.key)}</td>
+        <td><span class="pill ${m.zone !== 'STD' ? 'spec' : 'bianco'}">${m.meta.code}</span></td>
+        <td class="center">${flBadges}</td>
+        <td class="center mono" style="font-weight:700;">${m.udcCount > 0 ? m.udcType : "-"}</td>
+        <td class="num mono" style="font-weight:800;">${fmt(m.udcCount)} UdC</td>
+        <td class="num mono" style="color:var(--muted);">${fmt(m.maxCap)} UdC</td>
+        <td class="center mono" style="font-weight:800; color:${pctColor};">${m.pctExact}%</td>
+        <td style="max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${arts}</td>
+        <td class="center"><button style="padding:3px 8px; font-size:0.75rem;">Apri Vano</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// ============================================================================
+// 8. MODALE UNIFICATA DETTAGLIO & MODIFICA SINGOLA STIVA (C7 & C1)
+// ============================================================================
+function openStivaModal(key, group = null) {
+  activeStivaKey = key;
+  activeStivaZoneGroup = group || (key.startsWith("7") ? "C7" : "C1");
+  refreshStivaModalContent();
+  document.getElementById("stivaEditModal").style.display = "flex";
+}
+
+function closeStivaModal() {
+  document.getElementById("stivaEditModal").style.display = "none";
+  activeStivaKey = null;
+}
+
+function refreshStivaModalContent() {
+  if (!activeStivaKey) return;
+
+  if (activeStivaZoneGroup === "C1") {
+    const { map: stiveMap } = computeC1StiveMap("ALL");
+    const m = getC1StivaMetrics(activeStivaKey, stiveMap);
+    document.getElementById("stivaModalBadge").textContent = `${m.meta.code} • ${getCorridorPositionLabelC1(m.key).toUpperCase()}`;
+    document.getElementById("stivaModalTitle").textContent = `STIVA ${m.fullCode}`;
+    document.getElementById("stivaModalRulesHint").textContent = `Portate ammesse: ${m.meta.hint}`;
+    document.getElementById("stivaCapLabel").textContent = `${m.maxCap} UdC (${m.udcType})`;
+    document.getElementById("stivaPctLabel").textContent = `${m.pctExact}%`;
+
+    const bar = document.getElementById("stivaBarFill");
+    bar.style.width = `${Math.min(100, m.pctExact)}%`;
+    bar.style.background = m.udcCount === 0 ? "#10b981" : (m.pctExact >= 100 ? "#ef4444" : "#f59e0b");
+
+    document.getElementById("stivaStatusLabel").textContent = `Stato: ${m.statusBadge} (${m.udcCount} UdC a sistema)`;
+    document.getElementById("stivaFreeLabel").textContent = `Spazio residuo: ${Math.max(0, m.maxCap - m.udcCount)} UdC`;
+    renderStivaModalRows(m.items);
+  } else {
+    const stiveMap = computeC7StiveMap("ALL");
+    const m = getStivaMetrics(activeStivaKey, stiveMap);
+    document.getElementById("stivaModalBadge").textContent = m.zone === "SMALL" ? "SMALL LOCATION C7" : `MODULO STIVA ${m.zone}`;
+    document.getElementById("stivaModalTitle").textContent = `STIVA ${m.fullCode}`;
+    document.getElementById("stivaModalRulesHint").textContent = "";
+    document.getElementById("stivaCapLabel").textContent = `${m.maxCap} UdC (${m.udcType})`;
+    document.getElementById("stivaPctLabel").textContent = `${m.pctExact}%`;
+
+    const bar = document.getElementById("stivaBarFill");
+    bar.style.width = `${Math.min(100, m.pctExact)}%`;
+    bar.style.background = m.udcCount === 0 ? "#10b981" : (m.pctExact >= 100 ? "#ef4444" : "#f59e0b");
+
+    document.getElementById("stivaStatusLabel").textContent = `Stato: ${m.statusBadge} (${m.udcCount} UdC a sistema)`;
+    document.getElementById("stivaFreeLabel").textContent = `Spazio residuo: ${Math.max(0, m.maxCap - m.udcCount)} UdC`;
+    renderStivaModalRows(m.items);
+  }
+}
+
+function renderStivaModalRows(items) {
+  const tbody = document.getElementById("stivaModalRows");
+  if (items.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="center" style="padding:16px; color:var(--muted);">Nessuna UdC presente in questa stiva (Stiva Vuota 0%). Clicca "+ Aggiungi Articolo in Stiva" per inserire merce.</td></tr>`;
+  } else {
+    tbody.innerHTML = items.map(it => {
+      const fl = classifyFlow(it.udc);
+      return `
+        <tr>
+          <td><input class="txt" style="width:115px;" type="text" value="${it.art}" onchange="updateStivaRow(${it.idx}, 'art', this.value)"></td>
+          <td><input class="txt" style="width:165px;" type="text" value="${it.desc}" onchange="updateStivaRow(${it.idx}, 'desc', this.value)"></td>
+          <td class="center"><input type="text" style="width:55px; text-align:center;" value="${it.udc}" onchange="updateStivaRow(${it.idx}, 'udc', this.value.toUpperCase())"></td>
+          <td class="center"><span class="pill ${fl === 'BIANCO' ? 'bianco' : 'bruno'}">${fl}</span></td>
+          <td class="num"><input type="number" style="width:70px;" value="${it.gia}" onchange="updateStivaRow(${it.idx}, 'gia', Number(this.value))"></td>
+          <td class="num"><input type="number" style="width:75px;" value="${it.qta}" onchange="updateStivaRow(${it.idx}, 'qta', Number(this.value))"></td>
+          <td class="center"><button class="danger-btn" onclick="deleteStivaRow(${it.idx})" style="padding:3px 7px;">X</button></td>
+        </tr>
+      `;
+    }).join("");
+  }
+}
+
+function updateStivaRow(idx, field, val) {
+  rows[idx][field] = val;
+  saveState();
+  renderAll();
+  refreshStivaModalContent();
+}
+
+function deleteStivaRow(idx) {
+  rows.splice(idx, 1);
+  saveState();
+  renderAll();
+  refreshStivaModalContent();
+}
+
+function addRowInStiva() {
+  if (!activeStivaKey) return;
+  const [scaf, camp] = activeStivaKey.split(".");
+  let defaultUdc = "L";
+  if (activeStivaZoneGroup === "C1") {
+    const zone = getC1ZoneType(scaf, Number(camp));
+    defaultUdc = getC1VanoMeta(zone).defaultUdc;
+  }
+  rows.unshift({ art: "NUOVO_ART", desc: `Articolo inserito in stiva ${activeStivaZoneGroup}`, udc: defaultUdc, scaf, camp, qta: 10, gia: 10 });
+  saveState();
+  renderAll();
+  refreshStivaModalContent();
+}
+
+function emptyCurrentStiva() {
+  if (!activeStivaKey) return;
+  const [scaf, camp] = activeStivaKey.split(".");
+  rows = rows.filter(r => !(String(r.scaf).trim().padStart(3, "0") === scaf && String(r.camp).trim().padStart(3, "0") === camp));
+  saveState();
+  renderAll();
+  refreshStivaModalContent();
+}
+
+// ============================================================================
+// 9. GRAFICI, PIVOT ARTICOLI & EDITOR
+// ============================================================================
+function updateCharts(u7B, uno7B, u7R, uno7R, dB, dR) {
+  if (chartUdCInstance) chartUdCInstance.destroy();
+  if (chartDiffInstance) chartDiffInstance.destroy();
+
+  const ctx1 = document.getElementById("chartUdC").getContext("2d");
+  chartUdCInstance = new Chart(ctx1, {
+    type: "bar",
+    data: {
+      labels: ["BIANCO (C, F, FC, L)", "BRUNO (FS2 + Resto)"],
+      datasets: [
+        { label: "C7 (744-755)", data: [u7B, u7R], backgroundColor: "#38bdf8", borderRadius: 6 },
+        { label: "C1 (016-025)", data: [uno7B, uno7R], backgroundColor: "#10b981", borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { title: { display: true, text: "Somma UdC: C7 vs C1 (Bianco vs Bruno)", color: "#94a3b8" } }
+    }
+  });
+
+  const ctx2 = document.getElementById("chartDiffUdC").getContext("2d");
+  chartDiffInstance = new Chart(ctx2, {
+    type: "bar",
+    data: {
+      labels: ["BIANCO (C, F, FC, L)", "BRUNO (FS2 + Resto)"],
+      datasets: [{
+        label: "Differenza UdC (Maggiore - Minore)",
+        data: [dB, dR],
+        backgroundColor: ["#38bdf8", "#f97316"],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { title: { display: true, text: "Differenza UdC (Maggiore - Minore)", color: "#94a3b8" } }
+    }
+  });
+}
+
+function renderPivotArticles() {
+  const q = (document.getElementById("searchPivot").value || "").toLowerCase();
+  const flFilter = document.getElementById("filterFlussoPivot").value;
+  const zFilter = document.getElementById("filterZonePivot").value;
+
+  const grouped = {};
+  rows.forEach(r => {
+    const art = r.art || "N/D";
+    if (!grouped[art]) {
+      grouped[art] = { art, desc: r.desc || "", flSet: new Set(), udcSet: new Set(), u7: 0, uno7: 0, qtot: 0, locs: [] };
+    }
+    const g = grouped[art];
+    const fl = classifyFlow(r.udc);
+    const z7 = isZone7(r.scaf);
+    const gia = Number(r.gia) || 0;
+    const qta = Number(r.qta) || 0;
+    g.flSet.add(fl);
+    g.udcSet.add(r.udc);
+    if (z7) g.u7 += gia; else g.uno7 += gia;
+    g.qtot += qta;
+    g.locs.push({ scaf: r.scaf, camp: r.camp, coord: `${r.scaf}-${r.camp}`, udc: r.udc, gia, qta, z7 });
+  });
+
+  const list = Object.values(grouped).filter(g => {
+    const flArr = Array.from(g.flSet);
+    if (flFilter !== "ALL" && !flArr.includes(flFilter)) return false;
+    if (zFilter === "BOTH" && !(g.u7 > 0 && g.uno7 > 0)) return false;
+    if (zFilter === "ONLY7" && !(g.u7 > 0 && g.uno7 === 0)) return false;
+    if (zFilter === "NO7" && !(g.uno7 > 0 && g.u7 === 0)) return false;
+    if (q) {
+      const hay = `${g.art} ${g.desc} ${g.locs.map(l => l.coord + " " + l.udc).join(" ")}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => a.art.localeCompare(b.art));
+
+  document.getElementById("tbodyPivotArt").innerHTML = list.map(g => {
+    const duObj = calcDiffMaxMin(g.u7, g.uno7);
+    const flBadges = Array.from(g.flSet).map(f => `<span class="pill ${f === 'BIANCO' ? 'bianco' : 'bruno'}">${f}</span>`).join(" ");
+    const coordsHtml = g.locs.map(l => {
+      const targetLabel = l.z7 ? "Planimetria C7" : "Planimetria C1";
+      return `<span onclick="jumpToStiva('${l.scaf}', '${l.camp}')" title="Clicca per aprire stiva ${l.coord} nella ${targetLabel}" class="coord-tag ${l.z7 ? 'z7' : 'noz7'}">${l.coord} [${fmt(l.gia)} UdC ${l.udc} | ${fmt(l.qta)} pz]</span>`;
+    }).join(" ");
+    return `<tr>
+      <td><strong>${g.art}</strong></td>
+      <td>${g.desc}</td>
+      <td class="center">${flBadges}</td>
+      <td class="center">${Array.from(g.udcSet).join(", ")}</td>
+      <td class="num">${fmt(g.u7)}</td>
+      <td class="num">${fmt(g.uno7)}</td>
+      <td class="num pos"><strong>${fmt(duObj.diff)}</strong> <span style="font-size:0.75rem; color:var(--muted);">(${duObj.dir})</span></td>
+      <td class="num"><strong>${fmt(g.u7 + g.uno7)}</strong></td>
+      <td class="num">${fmt(g.qtot)}</td>
+      <td>${coordsHtml}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderEditor() {
+  const q = (document.getElementById("searchEditor").value || "").toLowerCase();
+  const zf = document.getElementById("filterZoneEditor").value;
+
+  const filtered = rows.map((r, idx) => ({ r, idx })).filter(({ r }) => {
+    const z7 = isZone7(r.scaf);
+    if (zf === "Z7" && !z7) return false;
+    if (zf === "NO7" && z7) return false;
+    if (q) {
+      const hay = `${r.art} ${r.desc} ${r.udc} ${r.scaf}-${r.camp}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("editorCount").textContent = `Visualizzate ${filtered.length} di ${rows.length} righe`;
+
+  document.getElementById("tbodyEditor").innerHTML = filtered.map(({ r, idx }) => {
+    const fl = classifyFlow(r.udc);
+    return `<tr>
+      <td>${idx + 1}</td>
+      <td><input class="txt" type="text" value="${r.art}" onchange="updateCell(${idx}, 'art', this.value)"></td>
+      <td><input class="txt" style="width:200px;" type="text" value="${r.desc}" onchange="updateCell(${idx}, 'desc', this.value)"></td>
+      <td class="center"><input type="text" style="width:65px; text-align:center;" value="${r.udc}" onchange="updateCell(${idx}, 'udc', this.value.toUpperCase())"></td>
+      <td class="center"><span class="pill ${fl === 'BIANCO' ? 'bianco' : 'bruno'}">${fl}</span></td>
+      <td class="center"><input type="text" style="width:60px; text-align:center;" value="${r.scaf}" onchange="updateCell(${idx}, 'scaf', this.value)"></td>
+      <td class="center"><input type="text" style="width:60px; text-align:center;" value="${r.camp}" onchange="updateCell(${idx}, 'camp', this.value)"></td>
+      <td class="num"><input type="number" value="${r.qta}" onchange="updateCell(${idx}, 'qta', Number(this.value))"></td>
+      <td class="num"><input type="number" value="${r.gia}" onchange="updateCell(${idx}, 'gia', Number(this.value))"></td>
+      <td class="center"><button class="danger-btn" onclick="deleteRow(${idx})" style="padding:3px 8px;">X</button></td>
+    </tr>`;
+  }).join("");
+}
+
+function updateCell(idx, field, val) {
+  if (field === "scaf" || field === "camp") {
+    val = String(val).trim();
+    if (/^\d+$/.test(val)) val = val.padStart(3, "0");
+  }
+  rows[idx][field] = val;
+  saveState();
+  renderAll();
+}
+
+function addNewRow() {
+  rows.unshift({ art: "NUOVO_ART", desc: "Nuovo articolo", udc: "L", scaf: "750", camp: "001", qta: 10, gia: 10 });
+  saveState();
+  renderAll();
+  switchTab("tab-editor", document.querySelectorAll(".tab")[4]);
+}
+
+function deleteRow(idx) {
+  rows.splice(idx, 1);
+  saveState();
+  renderAll();
+}
+
+function parseNumberVal(val) {
+  if (typeof val === "number") return isFinite(val) ? val : 0;
+  const clean = String(val || "").trim().replace(/\s+/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, "").replace(",", ".");
+  const num = Number(clean);
+  return isFinite(num) ? num : 0;
+}
+
+document.getElementById("excelInput").addEventListener("change", function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      if (!json.length) {
+        showNotice("Foglio Vuoto", "Il file selezionato non contiene righe valide.");
+        return;
+      }
+
+      const mapped = json.map(row => {
+        const keys = Object.keys(row);
+        const norm = (k) => String(k || "").trim().toUpperCase();
+        const findExact = (names) => keys.find(k => names.includes(norm(k)));
+        const findPartial = (patterns) => keys.find(k => patterns.some(p => norm(k).includes(p)));
+
+        const colArt   = findExact(["ARTICOLO"]) || findPartial(["ARTICOLO", "CODICE"]);
+        const colDesc  = findExact(["DESCRIZIONE"]) || findPartial(["DESCRIZIONE", "DESC"]);
+        const colUdc   = findExact(["TIPO UDC", "TIPO_UDC"]) || findPartial(["TIPO UDC", "TIPO_UDC", "UDC"]);
+        const colScaf  = findExact(["SCAFFALE"]) || findPartial(["SCAFFALE", "SCAF", "CORSIA"]);
+        const colCamp  = findExact(["CAMPATA"]) || findPartial(["CAMPATA", "CAMP", "VANO"]);
+        const colCoord = findPartial(["UBICAZIONE", "LOCAZIONE", "COORDINATA", "STIVA"]);
+        const colQta   = findPartial(["STOCCATA", "QUANT", "QTA", "PEZZI"]);
+        const colGia   = findPartial(["NR.GIACENZE", "NR. GIACENZE", "GIACENZE", "UDC_COUNT"]);
+
+        let scaf = colScaf ? String(row[colScaf]).trim() : "";
+        let camp = colCamp ? String(row[colCamp]).trim() : "";
+        if ((!scaf || !camp) && colCoord && row[colCoord]) {
+          const m = String(row[colCoord]).match(/(\d{3})[\.\-\/\s]?(\d{2,3})/);
+          if (m) { scaf = m[1]; camp = m[2]; }
+        }
+        if (/^\d+$/.test(scaf)) scaf = scaf.padStart(3, "0");
+        if (/^\d+$/.test(camp)) camp = camp.padStart(3, "0");
+
+        const art = colArt ? String(row[colArt]).trim() : "";
+        const desc = colDesc ? String(row[colDesc]).trim() : "";
+        const udc = colUdc ? String(row[colUdc]).trim().toUpperCase() : "L";
+        const qta = colQta ? parseNumberVal(row[colQta]) : 0;
+        const gia = colGia ? parseNumberVal(row[colGia]) : 1;
+
+        return { art, desc, udc, scaf, camp, qta, gia };
+      }).filter(r => (r.art !== "" || r.scaf !== "") && !String(r.scaf).startsWith("999"));
+
+      if (mapped.length > 0) {
+        rows = mapped;
+        saveState();
+        const badge = document.getElementById("manualSourceBadge");
+        if (badge) {
+          const nowStr = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+          badge.textContent = `File: ${file.name} (${rows.length} righe • ${nowStr})`;
+        }
+        renderAll();
+        showNotice("Importazione Riuscita", `Caricate ${rows.length} righe da "${file.name}" (999* esclusi).`);
+      } else {
+        showNotice("Nessun Dato", "Nessun record valido trovato nel file.");
+      }
+    } catch (err) {
+      showNotice("Errore Lettura", "Impossibile leggere il file selezionato.");
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = "";
+});
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Analisi_Giacenze_Planimetrie_C7_C1_NIK.json";
+  a.click();
+}
+
+document.getElementById("jsonInput").addEventListener("change", function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const parsed = JSON.parse(evt.target.result);
+      if (Array.isArray(parsed)) {
+        rows = parsed;
+        saveState();
+        const badge = document.getElementById("manualSourceBadge");
+        if (badge) badge.textContent = `JSON: ${file.name} (${rows.length} righe)`;
+        renderAll();
+        showNotice("JSON Caricato", `Ripristinate ${rows.length} righe dal file JSON.`);
+      } else {
+        showNotice("Formato Non Valido", "Il file JSON non contiene un elenco valido di giacenze.");
+      }
+    } catch(err) {
+      showNotice("Errore JSON", "Il file selezionato non e un JSON valido.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+
+  // Foglio 1: Giacenze complete C7 + C1
+  const dataOut = rows.map(r => {
+    const s = String(r.scaf).trim().padStart(3, "0");
+    const c = String(r.camp).trim().padStart(3, "0");
+    const key = `${s}.${c}`;
+    const z7 = isZone7(s);
+    return {
+      "Articolo": r.art,
+      "Descrizione": r.desc,
+      "Flusso": classifyFlow(r.udc),
+      "Tipo UdC": r.udc,
+      "Scaffale": s,
+      "Campata": c,
+      "Coordinata": `${s}-${c}`,
+      "Zona": z7 ? "C7" : "C1",
+      "In Griglia Planimetria": z7 ? (ALL_STIVE_KEYS.includes(key) ? "SI" : "FUORI GRIGLIA") : (ALL_C1_SET.has(key) ? "SI" : "FUORI GRIGLIA"),
+      "Quantita": r.qta,
+      "Nr. Giacenze (UdC)": r.gia
+    };
+  });
+  const ws1 = XLSX.utils.json_to_sheet(dataOut);
+  XLSX.utils.book_append_sheet(wb, ws1, "Giacenze_7xx_C1");
+
+  // Foglio 2: Planimetria Stive C7 (198 Vani)
+  const stiveMapC7 = computeC7StiveMap("ALL");
+  const stiveOutC7 = ALL_STIVE_KEYS.map(k => {
+    const m = getStivaMetrics(k, stiveMapC7);
+    return {
+      "Stiva C7": m.fullCode,
+      "Codice": m.key,
+      "Modulo": m.zone === "SMALL" ? "SMALL LOCATIONS" : `STIVA ${m.zone}`,
+      "Flusso": m.flows.join(", "),
+      "Stato": m.statusBadge,
+      "Tipo UdC": m.udcCount > 0 ? m.udcType : "",
+      "UdC a Sistema": m.udcCount,
+      "Capienza Max": m.maxCap,
+      "Riempimento %": m.pctExact,
+      "Pezzi Totali": m.qtaTot,
+      "Articoli": [...new Set(m.items.map(i => i.art))].join(", ")
+    };
+  });
+  const ws2 = XLSX.utils.json_to_sheet(stiveOutC7);
+  XLSX.utils.book_append_sheet(wb, ws2, "Planimetria_Stive_C7");
+
+  // Foglio 3: Planimetria Stive C1 (360 Vani)
+  const { map: stiveMapC1 } = computeC1StiveMap("ALL");
+  const stiveOutC1 = ALL_C1_STIVE_KEYS.map(k => {
+    const m = getC1StivaMetrics(k, stiveMapC1);
+    return {
+      "Stiva C1": m.fullCode,
+      "Codice": m.key,
+      "Posizione Mappa": getCorridorPositionLabelC1(m.key),
+      "Modulo Vano": m.meta.code,
+      "Flusso": m.flows.join(", "),
+      "Stato": m.statusBadge,
+      "Tipo UdC": m.udcCount > 0 ? m.udcType : "",
+      "UdC a Sistema": m.udcCount,
+      "Capienza Max": m.maxCap,
+      "Riempimento %": m.pctExact,
+      "Pezzi Totali": m.qtaTot,
+      "Articoli": [...new Set(m.items.map(i => i.art))].join(", ")
+    };
+  });
+  const ws3 = XLSX.utils.json_to_sheet(stiveOutC1);
+  XLSX.utils.book_append_sheet(wb, ws3, "Planimetria_Stive_C1");
+
+  XLSX.writeFile(wb, `Dashboard_C7_C1_Planimetrie_NIK_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+window.onload = function() {
+  loadState();
+  renderAll();
+};
+</script>
+</body>
+</html>
