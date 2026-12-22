@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hub Operativo Logistica — NIK</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+      --badge-bg: rgba(56, 189, 248, 0.14);
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-hover: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0284c7;
+      --border: #cbd5e1;
+      --badge-bg: rgba(2, 132, 199, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+    }
+
+    h1 { font-size: 1.2rem; font-weight: 700; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    input[type="search"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      width: 220px;
+      outline: none;
+    }
+
+    input[type="search"]:focus {
+      border-color: var(--accent);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.38rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--badge-bg);
+    }
+
+    button.theme-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    button.theme-btn:hover {
+      border-color: var(--accent);
+    }
+
+    main {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 2.25rem;
+      flex: 1;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 1.1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--badge-bg);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    .file-tag {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+
+    .card h2 { font-size: 1.05rem; font-weight: 700; }
+
+    .card p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.45;
+      flex: 1;
+    }
+
+    .card-footer {
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 0.25rem;
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 3rem 1rem;
+      display: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.25rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 560px) {
+      input[type="search"] { width: 100%; }
+      .controls { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="logo">NIK</span>
+      <h1>Hub Operativo Logistica</h1>
+    </div>
+    <div class="controls">
+      <input type="search" id="search" placeholder="Cerca dashboard o zona..." />
+      <button class="theme-btn" id="themeToggle" type="button">Tema Chiaro</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="filters" id="categoryFilters"></div>
+    <div class="grid" id="projectGrid"></div>
+    <div class="empty" id="emptyState">Nessun progetto corrisponde ai filtri selezionati.</div>
+  </main>
+
+  <footer>
+    Suite operativa standalone — <strong>NIK</strong>
+  </footer>
+
+  <script>
+    const categories = [
+      "Tutti",
+      "Consolidamento",
+      "Magazzino Centrale",
+      "OUTMAGA",
+      "Logistica & Produzione"
+    ];
+
+    const projects = [
+      {
+        title: "Dashboard M2 — NIK",
+        category: "Consolidamento",
+        description: "Analisi giacenze, accorpamenti, saturazione e righe picking della zona M2.",
+        href: "./Dashboard_M2_NIK_1.html"
+      },
+      {
+        title: "Dashboard C1 / C7",
+        category: "Magazzino Centrale",
+        description: "Controllo stock e compattamento multi-zona tra C1 e C7.",
+        href: "./dashboard_C1_C7.html"
+      },
+      {
+        title: "Dashboard Outmaga",
+        category: "OUTMAGA",
+        description: "Monitoraggio flussi e gestione dell'area OUTMAGA.",
+        href: "./dashboard_Outmaga.html"
+      },
+      {
+        title: "Dashboard Produttiva C1 / C7",
+        category: "Logistica & Produzione",
+        description: "Tracciamento produttività, attività giornaliere, turni ed export report per C1 e C7.",
+        href: "./dashboard_produtiva_C1_C7.html"
+      }
+    ];
+
+    const grid = document.getElementById("projectGrid");
+    const filtersEl = document.getElementById("categoryFilters");
+    const searchInput = document.getElementById("search");
+    const emptyState = document.getElementById("emptyState");
+    const themeToggle = document.getElementById("themeToggle");
+    const root = document.documentElement;
+
+    let activeCategory = "Tutti";
+
+    function renderFilters() {
+      filtersEl.innerHTML = categories.map(cat => `
+        <button
+          type="button"
+          class="filter-btn ${cat === activeCategory ? "active" : ""}"
+          data-cat="${cat}"
+        >${cat}</button>
+      `).join("");
+
+      filtersEl.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.dataset.cat;
+          renderFilters();
+          renderGrid();
+        });
+      });
+    }
+
+    function renderGrid() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = projects.filter(p => {
+        const matchCat = activeCategory === "Tutti" || p.category === activeCategory;
+        const matchQuery = !q ||
+          p.title.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.href.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+
+      grid.innerHTML = filtered.map(p => `
+        <a class="card" href="${p.href}">
+          <div class="card-top">
+            <span class="badge">${p.category}</span>
+            <span class="file-tag">${p.href.replace("./", "")}</span>
+          </div>
+          <h2>${p.title}</h2>
+          <p>${p.description}</p>
+          <div class="card-footer">Apri dashboard &rarr;</div>
+        </a>
+      `).join("");
+
+      emptyState.style.display = filtered.length ? "none" : "block";
+    }
+
+    function applyTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      themeToggle.textContent = theme === "dark" ? "Tema Chiaro" : "Tema Scuro";
+      localStorage.setItem("nik-hub-theme", theme);
+    }
+
+    searchInput.addEventListener("input", renderGrid);
+    themeToggle.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    applyTheme(localStorage.getItem("nik-hub-theme") || "dark");
+    renderFilters();
+    renderGrid();
+  </script>
+</body>
+</html>
